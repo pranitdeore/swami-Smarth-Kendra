@@ -1,0 +1,68 @@
+"""Application configuration loaded from environment variables.
+
+No secret is ever hardcoded. Production values come from Render env vars.
+"""
+
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass, field
+from pathlib import Path
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+
+
+def _flag(name: str, default: str = "false") -> bool:
+    return os.getenv(name, default).strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _list(name: str, default: str = "") -> list[str]:
+    raw = os.getenv(name, default)
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
+
+def _normalize_db_url(url: str) -> str:
+    """Render hands out postgres:// or postgresql:// URLs; SQLAlchemy needs a driver."""
+    if url.startswith("postgres://"):
+        url = "postgresql://" + url[len("postgres://") :]
+    if url.startswith("postgresql://"):
+        url = "postgresql+psycopg://" + url[len("postgresql://") :]
+    return url
+
+
+@dataclass(frozen=True)
+class Settings:
+    app_name: str = "Swami Seva Manmad API"
+    version: str = "1.0.0"
+    env: str = os.getenv("APP_ENV", "development")
+    database_url: str = _normalize_db_url(
+        os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'swami_seva.db').as_posix()}")
+    )
+    cors_origins: list[str] = field(
+        default_factory=lambda: _list(
+            "CORS_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        )
+    )
+    session_ttl_hours: int = int(os.getenv("SESSION_TTL_HOURS", "12"))
+    bootstrap_admin_username: str = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "admin")
+    bootstrap_admin_password: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
+    bootstrap_admin_name: str = os.getenv(
+        "BOOTSTRAP_ADMIN_NAME", "व्यवस्थापक / Administrator"
+    )
+    seed_demo_data: bool = _flag(
+        "SEED_DEMO_DATA", "true" if os.getenv("APP_ENV", "development") == "development" else "false"
+    )
+    rate_limit_per_minute: int = int(os.getenv("RATE_LIMIT_PER_MINUTE", "120"))
+    login_rate_limit_per_minute: int = int(os.getenv("LOGIN_RATE_LIMIT_PER_MINUTE", "10"))
+
+    @property
+    def is_sqlite(self) -> bool:
+        return self.database_url.startswith("sqlite")
+
+    @property
+    def is_production(self) -> bool:
+        return self.env.lower() in {"production", "prod"}
+
+
+settings = Settings()

@@ -1,0 +1,192 @@
+/* App-level styles layered on top of the design system tokens. */
+
+/* Official Swami Samarth logo — always displayed whole, never stretched. */
+.brand__logo {
+  height: 46px;
+  width: auto;
+  max-height: 46px;
+  object-fit: contain;
+  border-radius: 7px;
+  box-shadow: 0 0 0 1px var(--gold-soft), var(--shadow-sm);
+  background: #13100b;
+  flex: 0 0 auto;
+}
+
+.hero__inner {
+  display: flex;
+  align-items: center;
+  gap: clamp(1.2rem, 3.4vw, 2.75rem);
+  flex-wrap: wrap;
+}
+
+.hero__copy { flex: 1 1 320px; min-width: 0; }
+
+.hero__logo-frame {
+  flex: 0 0 auto;
+  background: #13100b;
+  border-radius: 14px;
+  padding: 8px;
+  box-shadow: 0 0 0 1px var(--gold), 0 14px 40px rgba(74, 44, 18, 0.22);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.hero__logo {
+  display: block;
+  height: clamp(132px, 17vw, 196px);
+  width: auto;
+  max-width: 46vw;
+  object-fit: contain;
+  border-radius: 9px;
+}
+
+.login-logo-frame {
+  display: inline-flex;
+  padding: 7px;
+  border-radius: 14px;
+  background: #13100b;
+  box-shadow: 0 0 0 1px var(--gold), var(--shadow-md);
+  margin: 0 auto;
+}
+
+.login-logo {
+  display: block;
+  height: 150px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 8px;
+}
+
+.loading-logo {
+  height: 58px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--gold-soft);
+}
+
+.confirm-logo {
+  height: 78px;
+  width: auto;
+  object-fit: contain;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--gold-soft), var(--shadow-sm);
+  margin: 0 auto var(--space-2);
+}
+
+.page-hero {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-5);
+}
+.page-hero h1 { margin-bottom: 0; }
+.page-hero p { color: var(--ink-muted); margin: 0; max-width: 62ch; }
+
+.service-section { margin-top: var(--space-6); }
+.service-section__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+}
+.service-section__head h2 { margin: 0; }
+
+.event-strip {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border: 1px solid var(--gold-soft);
+  background: linear-gradient(120deg, #fffdf8, var(--cream));
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+.event-strip__date {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 66px;
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-md);
+  background: var(--white);
+  border: 1px solid var(--border);
+  color: var(--brown);
+}
+.event-strip__date strong { font-family: var(--font-heading); font-size: 1.25rem; line-height: 1; }
+.event-strip__date span { font-size: var(--text-xs); color: var(--ink-muted); }
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: var(--space-4);
+}
+.form-grid .span-2 { grid-column: 1 / -1; }
+
+.review-grid { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+
+.confirm-actions { display: flex; gap: var(--space-3); justify-content: center; flex-wrap: wrap; margin-top: var(--space-5); }
+
+.hero-actions { display: flex; gap: var(--space-3); flex-wrap: wrap; margin-top: var(--space-4); }
+
+.management-link-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+  border: 1px dashed var(--border-strong);
+  background: transparent;
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+  margin-top: var(--space-6);
+}
+
+.slot-legend { display: flex; gap: var(--space-4); flex-wrap: wrap; font-size: var(--text-xs); color: var(--ink-muted); }
+.slot-legend span { display: inline-flex; align-items: center; gap: 0.4rem; }
+.slot-legend i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.legend-available { background: var(--success); }
+.legend-few { background: var(--warning); }
+.legend-full { background: var(--danger); }
+
+.print-only { display: none; }
+@media print {
+  .print-only { display: block; }
+  .print-title { font-family: var(--font-heading); font-size: 1.4rem; margin-bottom: 0.5rem; }
+}
+
+.lookup-result { margin-top: var(--space-5); }
+.lookup-result h3 { margin-top: 0; }
+
+.mgmt-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: var(--space-4); align-items: start; }
+@media (max-width: 1100px) {
+  .mgmt-grid { grid-template-columns: 1fr; }
+}
+
+.activity-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.activity-list li {
+  display: flex;
+  gap: var(--space-3);
+  padding: 0.6rem 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: var(--text-sm);
+}
+.activity-list li:last-child { border-bottom: 0; }
+.activity-list time { color: var(--ink-muted); font-size: var(--text-xs); white-space: nowrap; }
+
+.slot-admin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: var(--space-3); }
+
+.status-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.status-dot--ok { background: var(--success); }
+.status-dot--warn { background: var(--warning); }
+.status-dot--err { background: var(--danger); }
+
+.mini-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; font-size: var(--text-sm); }
+.mini-list li { display: flex; justify-content: space-between; gap: var(--space-2); border-bottom: 1px dashed var(--border); padding-bottom: 0.3rem; }
+.mini-list li:last-child { border-bottom: 0; }

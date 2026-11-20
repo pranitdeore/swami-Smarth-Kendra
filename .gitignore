@@ -1,0 +1,39 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.sqlite3
+*.db
+.pytest_cache/
+.ruff_cache/
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+*.local
+.expo/
+.expo-shared/
+apps/mobile/android/
+apps/mobile/ios/
+
+# Env / secrets
+.env
+.env.*
+!.env.example
+!**/.env.example
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+
+# Build artefacts
+build/
+*.apk
+*.aab
+*.tsbuildinfo
+apps/web/dist/
+apps/mobile/.expo/
+

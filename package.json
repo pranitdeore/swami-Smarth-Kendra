@@ -1,0 +1,17 @@
+{
+  "name": "swami-seva-manmad",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Digital management platform for Shri Swami Samarth Seva Kendra, Manmad",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @swami/web",
+    "build": "npm run build --workspace @swami/web",
+    "preview": "npm run preview --workspace @swami/web",
+    "typecheck": "npm run typecheck --workspace @swami/web",
+    "dev:mobile": "npm run start --workspace @swami/mobile"
+  }
+}
