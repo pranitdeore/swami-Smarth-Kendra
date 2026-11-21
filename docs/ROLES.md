@@ -20,7 +20,7 @@ seed data.
 
 ## Initial accounts
 
-| Role | Login ID | Initial password |
+| Role | Login ID | Bootstrap password (may have been changed) |
 | --- | --- | --- |
 | `ADMIN` | `admin.sshree` | `shree.swami` |
 | `MANAGEMENT` | `staff.swami` | `shree.swami` |
@@ -28,7 +28,10 @@ seed data.
 Both are created **once** during initial setup, stored only as scrypt hashes
 (`management_users.password_hash`), never returned by any API or written to logs.
 `must_change_password` forces a new password before any other management
-endpoint is reachable. A marker in `app_settings` (`initial_accounts_seeded`)
+endpoint is reachable. The passwords above are bootstrap defaults only; an
+installed deployment may already have replaced them. Administrators should use
+**Management accounts → reset password** rather than assuming a bootstrap
+password still works. A marker in `app_settings` (`initial_accounts_seeded`)
 stops restarts from recreating or resetting them; if an account already exists,
 its password, active state and archived state are left untouched. Overrides:
 `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD`,

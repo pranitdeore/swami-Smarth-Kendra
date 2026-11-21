@@ -39,6 +39,7 @@ export function ManagementLoginScreen({ navigation }: LoginProps) {
   const { t, errorText } = useI18n();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [checking, setChecking] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -98,7 +99,12 @@ export function ManagementLoginScreen({ navigation }: LoginProps) {
           <Input value={username} onChangeText={setUsername} autoCapitalize="none" autoCorrect={false} />
         </Field>
         <Field label={t("management.password")}>
-          <Input value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" />
+          <Input value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoCapitalize="none" />
+          <Pressable onPress={() => setShowPassword((value) => !value)} accessibilityRole="button">
+            <Text style={styles.tiny}>
+              {showPassword ? t("management.hidePassword") : t("management.showPassword")}
+            </Text>
+          </Pressable>
         </Field>
         {error ? <ErrorBanner message={errorText(error)} /> : null}
         <PrimaryButton

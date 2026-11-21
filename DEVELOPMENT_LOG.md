@@ -1,5 +1,33 @@
 # Development Log
 
+## 2026-11-21 — Session: data cleanup, account audit and login verification (local DB)
+
+### Data cleanup (SQLite `backend/swami_seva.db`)
+- Backup first: `backups/swami_seva-local-20261121-150208.db` (plus `.db.copy`), removed rows exported to `backups/cleanup-20261121-150427.json`.
+- Removed: 1 demo event (explicitly marked demo), 216 demo Pahare slots, 5 Pahare bookings, 3 Parayan types,
+  4 Parayan registrations, 3 Aarti times, 3 Aarti registrations, 11 seeded/test devotees, 2 test notifications,
+  18 stale sessions and the test account `seva.001`.
+- Preserved: both documented accounts, centre settings/marker, audit history (actor link nulled), migration state,
+  and the legitimate public devotee record for Anuj Sanjay Wadnere.
+- Result: 0 orphans, 0 foreign-key violations, `PRAGMA integrity_check` ok, Alembic at head `b7f3c2a91d04`.
+
+### Accounts and authentication
+- `admin.sshree` — ADMIN, active, password authenticates, full admin endpoints reachable.
+- `staff.swami` — MANAGEMENT, active, documented password no longer matched -> reset to a generated single-use
+  password with `must_change_password = true` (credentials file under ignored `backups/`).
+- Verified over real HTTP: admin/management login and roles, wrong password/unknown user rejected, pending staff
+  blocked from operations, admin-only endpoints, public access without auth, logout and post-logout 401 — 18/18 checks.
+- Seed script tested three times on a fresh database: exactly two accounts, no duplicates.
+
+### Login UI
+- Added show/hide password control to the web and mobile management login, with Marathi/English labels.
+- Web: wrong credentials show the Marathi error, admin login redirects to `/management`, logout returns to login.
+- Fixed `scripts/create_admin.py` role values (`management`, not `manager`).
+
+### Testing
+- Backend: 54 passed. Web build passed. Mobile `tsc --noEmit` passed.
+- Not tested: production Render database (no access), physical Android device, staff password-change screen after the reset.
+
 ## 2026-11-21 — Session: mobile app connected to the live backend
 
 ### Implemented

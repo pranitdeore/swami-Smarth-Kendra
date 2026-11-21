@@ -3,7 +3,7 @@
 Usage (run from the backend directory, with DATABASE_URL pointing at the target
 database — local SQLite by default):
 
-    python scripts/create_admin.py --username seva --password "…" --role manager
+    python scripts/create_admin.py --username seva --password "…" --role management
     python scripts/create_admin.py --username admin --password "…" --reset
 
 Nothing is printed except the username and role; the password is never echoed.
@@ -29,7 +29,7 @@ def main() -> int:
     parser.add_argument("--username", required=True)
     parser.add_argument("--password", required=True, help="minimum 8 characters")
     parser.add_argument("--name", default=None, help="display name (Marathi/English)")
-    parser.add_argument("--role", choices=["admin", "manager"], default="admin")
+    parser.add_argument("--role", choices=["admin", "management"], default="admin")
     parser.add_argument("--reset", action="store_true", help="reset password of an existing user")
     args = parser.parse_args()
 

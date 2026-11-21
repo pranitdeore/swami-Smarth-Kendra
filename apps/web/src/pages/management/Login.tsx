@@ -12,6 +12,7 @@ export function ManagementLoginPage() {
   const location = useLocation();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
@@ -71,12 +72,21 @@ export function ManagementLoginPage() {
           <Field label={t("management.password")} htmlFor="password" required>
             <TextInput
               id="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               autoComplete="current-password"
               required
             />
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowPassword((value) => !value)}
+              aria-pressed={showPassword}
+              style={{ marginTop: "0.4rem" }}
+            >
+              {showPassword ? t("management.hidePassword") : t("management.showPassword")}
+            </button>
           </Field>
           {error ? <Alert kind="error">{errorText(error)}</Alert> : null}
           <Button type="submit" disabled={submitting} block>
