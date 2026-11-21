@@ -22,6 +22,7 @@
       },
       "edgeToEdgeEnabled": true,
       "permissions": [
+        "INTERNET",
         "INTERNET"
       ]
     },
@@ -31,6 +32,17 @@
     },
     "plugins": [
       "expo-secure-store"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6006e6ba-3fdb-4a83-ae43-c950ea26b2ed"
+      }
+    },
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/6006e6ba-3fdb-4a83-ae43-c950ea26b2ed"
+    }
   }
 }

@@ -1,0 +1,12 @@
+{
+  "expo": {
+    "extra": {
+      "eas": {
+        "projectId": "6006e6ba-3fdb-4a83-ae43-c950ea26b2ed"
+      }
+    },
+    "android": {
+      "package": "com.anujsw.swamisevamanmad"
+    }
+  }
+}
