@@ -53,6 +53,7 @@ Status legend: **COMPLETE** · **IN PROGRESS** · **BLOCKED** · **NOT STARTED**
 - [x] `.gitignore` excludes `.env`, databases, WAL sidecars, builds, logs
 - [ ] Push current work to GitHub — BLOCKED: GitHub account on this machine lacks access to the private repository
 - [ ] Configure Render environment variables (SECRET_KEY, DATABASE_URL, bootstrap credentials) — BLOCKED: owner access needed
+- [ ] Add the deployed web origin to `CORS_ORIGINS` and redeploy the newer API — BLOCKED: owner access needed (live API currently sends no CORS header and lacks the Aarti calendar route)
 - [ ] Run PostgreSQL migrations on Render and verify the live health endpoint — BLOCKED: owner access needed
 - [ ] Web frontend hosting decision — BLOCKED: owner choice
 

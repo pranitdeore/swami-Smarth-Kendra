@@ -201,6 +201,7 @@ const mr = {
 
   "errors.generic": "काहीतरी चुकले. कृपया पुन्हा प्रयत्न करा.",
   "errors.network": "इंटरनेट जोडणी उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.",
+  "errors.timeout": "सर्व्हर सुरू होत आहे. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
   "errors.slot_full": "ही वेळ पूर्ण भरली आहे. कृपया दुसरी वेळ निवडा.",
   "errors.duplicate_booking": "या उपासकाची या वेळेसाठी नोंद आधीच झाली आहे.",
   "errors.duplicate_registration": "ही नोंद आधीच झालेली आहे.",
@@ -612,6 +613,7 @@ const en: Record<TranslationKey, string> = {
 
   "errors.generic": "Something went wrong. Please try again.",
   "errors.network": "No internet connection. Please try again.",
+  "errors.timeout": "The server is starting up. Please try again in a moment.",
   "errors.slot_full": "This slot is already full. Please choose another time.",
   "errors.duplicate_booking": "This devotee already has a registration for this slot.",
   "errors.duplicate_registration": "This registration already exists.",

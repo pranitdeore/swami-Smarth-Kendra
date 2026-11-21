@@ -65,6 +65,16 @@ Sessions are opaque bearer tokens stored hashed in the database with a 12-hour e
 - Operational reports and CSV exports, audit log (admin), settings view.
 - Verified by `tests/test_reports_audit.py`.
 
+### Live backend integration — CODE COMPLETE, LIVE CONFIG BLOCKED
+- Web API base is centralized in `apps/web/src/api.ts`: `VITE_API_URL` when set, the Vite proxy in development
+  (empty base → `localhost:8000`), and `https://swami-seva-backend.onrender.com` automatically in production builds.
+- `render.yaml` sets `VITE_API_URL` for the static web service to the Render API origin.
+- Requests have cold-start-aware timeouts (65 s reads, 45 s writes), one retry for network/timeout on reads,
+  in-flight GET de-duplication, and friendly `errors.network` / `errors.timeout` messages.
+- Verified: the production build targets the Render API (`GET /api/v1/public/info` issued to
+  `swami-seva-backend.onrender.com`). The live API currently **rejects the browser request with a CORS error**
+  and its deployment is older than this code (Aarti calendar returns 404, `/health` alias missing).
+
 ### Health & deployment — COMPLETE (configuration pending)
 - `GET /health` and `GET /api/v1/health` report status, database reachability, version and environment without secrets.
 - `render.yaml` defines the API service; PostgreSQL migration is documented but has not been run against a live Render database.
@@ -77,6 +87,9 @@ Sessions are opaque bearer tokens stored hashed in the database with a 12-hour e
    commit `334ec17` retains them. Removing them from history requires a rewrite/force-push, which has not been done.
 3. **APK/AAB not buildable locally** — no Java/Android SDK and no Expo credentials.
 4. **PostgreSQL not installed locally**; all local tests use temporary SQLite databases.
-5. **Render environment variables and live deployment verification** require the owner's Render access.
+5. **Live Render API needs two owner actions:** add the deployed frontend origin to `CORS_ORIGINS`
+   (currently no `Access-Control-Allow-Origin` is returned) and redeploy the newer backend, which includes
+   `/api/v1/public/aarti/calendar` and the `/health` alias. Until then the live site cannot load data cross-origin.
+6. **Render environment variables and live deployment verification** require the owner's Render access.
 6. **Management table column sorting is not implemented**; lists use fixed server-side ordering (newest or name order)
    with search, date filters, pagination and CSV reports.

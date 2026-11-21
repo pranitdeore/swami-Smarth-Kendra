@@ -1,7 +1,14 @@
 /** Typed fetch wrapper for the SwamiSeva API. */
 
-const RAW_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? "";
-export const API_BASE = RAW_BASE.replace(/\/$/, "");
+/**
+ * Production API origin. Override with VITE_API_URL at build time; in
+ * development an empty base keeps requests on the Vite proxy (localhost:8000).
+ */
+const PRODUCTION_API_BASE = "https://swami-seva-backend.onrender.com";
+const RAW_BASE =
+  (import.meta.env.VITE_API_URL as string | undefined) ??
+  (import.meta.env.DEV ? "" : PRODUCTION_API_BASE);
+export const API_BASE = RAW_BASE.trim().replace(/\/$/, "");
 export const TOKEN_KEY = "ssm_management_token";
 
 export class ApiError extends Error {
@@ -34,22 +41,44 @@ type Options = {
   auth?: boolean;
 };
 
-export async function api<T>(path: string, options: Options = {}): Promise<T> {
+/** Render free services can take ~50s to wake, so reads wait longer than writes. */
+const READ_TIMEOUT_MS = 65_000;
+const WRITE_TIMEOUT_MS = 45_000;
+
+const inflight = new Map<string, Promise<unknown>>();
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function send<T>(path: string, options: Options): Promise<T> {
+  const method = options.method ?? "GET";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (options.body !== undefined) headers["Content-Type"] = "application/json";
   if (options.auth !== false && authToken) headers.Authorization = `Bearer ${authToken}`;
 
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = options.signal
+    ? undefined
+    : window.setTimeout(() => {
+        timedOut = true;
+        controller.abort();
+      }, method === "GET" ? READ_TIMEOUT_MS : WRITE_TIMEOUT_MS);
+
   let response: Response;
   try {
     response = await fetch(`${API_BASE}${path}`, {
-      method: options.method ?? "GET",
+      method,
       headers,
       credentials: "include",
       body: options.body === undefined ? undefined : JSON.stringify(options.body),
-      signal: options.signal,
+      signal: options.signal ?? controller.signal,
     });
   } catch {
-    throw new ApiError(0, "network");
+    throw new ApiError(0, timedOut ? "timeout" : "network");
+  } finally {
+    if (timer !== undefined) window.clearTimeout(timer);
   }
 
   if (response.status === 204) return undefined as T;
@@ -67,6 +96,34 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
   if (contentType.includes("application/json")) return (await response.json()) as T;
   return (await response.text()) as unknown as T;
+}
+
+export function api<T>(path: string, options: Options = {}): Promise<T> {
+  const method = options.method ?? "GET";
+  const dedupeKey =
+    method === "GET" && !options.signal ? `${method}:${path}:${authToken ? "auth" : "public"}` : null;
+  if (dedupeKey) {
+    const pending = inflight.get(dedupeKey) as Promise<T> | undefined;
+    if (pending) return pending;
+  }
+
+  const run = (async () => {
+    try {
+      return await send<T>(path, options);
+    } catch (err) {
+      const retryable =
+        method === "GET" && err instanceof ApiError && (err.detail === "network" || err.detail === "timeout");
+      if (!retryable) throw err;
+      await delay(1500);
+      return send<T>(path, options);
+    }
+  })();
+
+  if (dedupeKey) {
+    inflight.set(dedupeKey, run);
+    void run.finally(() => inflight.delete(dedupeKey));
+  }
+  return run;
 }
 
 export async function downloadReport(path: string, fallbackName: string): Promise<void> {

@@ -1,5 +1,30 @@
 # Development Log
 
+## 2026-11-21 — Session: live Render backend integration + full responsive audit
+
+### Implemented
+- `apps/web/src/api.ts`: production builds now default to `https://swami-seva-backend.onrender.com` while development
+  keeps the empty base and Vite proxy. `VITE_API_URL` still overrides.
+- Cold-start handling: 65 s read / 45 s write timeouts, single retry for read network/timeout failures, in-flight GET
+  de-duplication, and `errors.timeout` copy (Marathi + English).
+- `render.yaml`: static web service now carries `VITE_API_URL=https://swami-seva-backend.onrender.com`.
+- **Fixed event cards showing `undefined`**: `GET /api/v1/management/events` now returns full `EventDetailOut` objects
+  (parayan/aarti counts, Pahare slot count), matching the UI.
+
+### UI audit performed (browser, real data)
+- 360 px: Home, Events, Pahare, Parayan, Aarti, Lookup, Dashboard, Devotees, Events admin, Reports, Aarti admin,
+  Accounts. Checked `scrollWidth === clientWidth` on each visited page; no horizontal overflow.
+- 768 px: Accounts page — no overflow, single-column management shell.
+- 1440 px: Aarti admin — two-column calendar/schedule, no overflow.
+- Fixed on the spot: Aarti admin calendar/schedule now stack below 1100 px; event cards show real counts.
+
+### Verified
+- Backend pytest: 50 passed.
+- Web production build passes and points at the Render API (confirmed request URL in the browser network log).
+- Live API: `/api/v1/public/info` and `/api/v1/public/pahare/slots` return 200; `/api/v1/public/aarti/calendar` returns 404
+  (deployed build is older); browser request is blocked by CORS because the live API returns no
+  `Access-Control-Allow-Origin`.
+
 ## 2026-11-21 — Session: Aarti calendar completion, sharing, health, docs
 
 ### Inspected

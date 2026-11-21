@@ -62,7 +62,7 @@ services:
     staticPublishPath: apps/web/dist
     envVars:
       - key: VITE_API_URL
-        sync: false
+        value: https://swami-seva-backend.onrender.com
     routes:
       - type: rewrite
         source: /*

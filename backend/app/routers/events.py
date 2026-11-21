@@ -45,7 +45,7 @@ def _get_event(db: Session, event_id: int) -> Event:
     return event
 
 
-@router.get("", response_model=list[EventOut])
+@router.get("", response_model=list[EventDetailOut])
 def list_events(
     status_filter: str | None = Query(default=None, alias="status"),
     include_past: bool = True,
@@ -59,7 +59,7 @@ def list_events(
         from datetime import date
 
         stmt = stmt.where(Event.end_date >= date.today())
-    return list(db.scalars(stmt))
+    return [event_detail(db, event) for event in db.scalars(stmt)]
 
 
 @router.post("", response_model=EventDetailOut, status_code=201)
