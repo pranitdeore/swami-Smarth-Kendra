@@ -34,6 +34,7 @@ Status legend: **COMPLETE** · **IN PROGRESS** · **BLOCKED** · **NOT STARTED**
 - [x] Reports and CSV export
 - [x] Accounts, audit, settings
 - [x] Responsive tables become cards on small screens
+- [ ] Column sorting in management tables — NOT STARTED (lists use fixed server-side ordering)
 
 ## Phase 5 — Realtime & UX (COMPLETE)
 - [x] Management WebSocket hub and public availability socket

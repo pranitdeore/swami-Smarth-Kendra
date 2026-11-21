@@ -78,3 +78,5 @@ Sessions are opaque bearer tokens stored hashed in the database with a 12-hour e
 3. **APK/AAB not buildable locally** — no Java/Android SDK and no Expo credentials.
 4. **PostgreSQL not installed locally**; all local tests use temporary SQLite databases.
 5. **Render environment variables and live deployment verification** require the owner's Render access.
+6. **Management table column sorting is not implemented**; lists use fixed server-side ordering (newest or name order)
+   with search, date filters, pagination and CSV reports.
