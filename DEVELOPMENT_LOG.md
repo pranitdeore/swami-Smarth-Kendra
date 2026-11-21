@@ -1,5 +1,29 @@
 # Development Log
 
+## 2026-11-21 — Session: mobile app connected to the live backend
+
+### Implemented
+- `apps/mobile/src/api.ts` is now the centralized API configuration: production default
+  `https://swami-seva-backend.onrender.com`, development fallback `http://10.0.2.2:8000`, and
+  `EXPO_PUBLIC_API_URL` as an override.
+- 75 s timeout (Render cold starts), one retry for idempotent reads, and HTTP 502/503/504 mapped to
+  the Marathi "server is starting" message.
+- Mobile Pahare screen gained the gender step (women 8:00 AM–8:00 PM, men 8:00 PM–8:00 AM), sends
+  `gender` when booking, filters/sorts slots client-side as well, and shows slot loading/error states.
+- `eas.json` pins the production URL in the `preview` and `production` profiles; the `development`
+  profile keeps the emulator URL. Removed the invalid placeholder EAS project id.
+- App version 1.0.1 / versionCode 2. Backend default CORS origins now include the local web and
+  Expo web ports (5174, 8081).
+
+### Verified
+- Live endpoints: `/api/v1/public/info`, `pahare/slots`, `aarti/slots`, `parayan/types`,
+  `lookup`, `management/login` (401 on bad credentials) all reachable over HTTPS.
+- Android production export bundles the Render URL; only Expo's own dev-server constant
+  `localhost:8081` remains, no API localhost.
+- `tsc --noEmit` and `expo config` pass; backend suite 54 passed.
+- Not verified: an installable APK/AAB (needs the owner's Expo/EAS account and project id), and a
+  deployed Render backend carrying the latest gender validation/CORS changes.
+
 ## 2026-11-21 — Session: gender-based Pahare slots + 12-hour clock
 
 ### Implemented

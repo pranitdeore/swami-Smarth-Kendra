@@ -23,9 +23,9 @@ quickest way to exercise every screen without an emulator or device:
 
 ```bash
 cd apps/mobile
-EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo start --web   # hot reload
-# or a production-style static export:
-EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo export --platform web --output-dir dist-web
+EXPO_PUBLIC_API_URL=http://127.0.0.1:8000 npx expo start --web   # hot reload, local API
+# or against the live backend (CORS_ORIGINS must allow the preview origin):
+EXPO_PUBLIC_API_URL=https://swami-seva-backend.onrender.com npx expo export --platform web --output-dir dist-web
 npx serve dist-web
 ```
 
@@ -33,20 +33,29 @@ Add the preview origin (for example `http://localhost:3000`) to the backend
 `CORS_ORIGINS` while testing. Sign-in on web uses an in-memory session because
 `expo-secure-store` is native-only — install the APK to verify persistence.
 
-## 3. Configure the API URL
+## 3. API configuration
 
-Create `apps/mobile/.env`:
+`src/api.ts` is the single API configuration:
+
+- Production default: `https://swami-seva-backend.onrender.com` — used whenever
+  `__DEV__` is false, so an APK/AAB can never fall back to localhost.
+- Development default: `http://10.0.2.2:8000` (Android emulator loopback).
+- `EXPO_PUBLIC_API_URL` overrides both; `eas.json` sets it to the live URL for
+  the `preview` and `production` profiles, and to the emulator URL only for the
+  `development` profile.
+- Requests time out after 75 s (Render free-tier cold starts), reads retry once
+  after a network/timeout failure, and HTTP 502/503/504 surface as `timeout`.
+
+A local `apps/mobile/.env` is optional and only for development:
 
 ```
-EXPO_PUBLIC_API_URL=https://swami-seva-api.onrender.com
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8000
 ```
-
-Local testing against the API on your computer:
 
 - Android emulator: `http://10.0.2.2:8000`
 - Physical device on the same Wi-Fi: `http://<computer-LAN-IP>:8000`
-  (add that origin to the backend `CORS_ORIGINS`; the mobile app uses Bearer
-  tokens, not cookies, so CORS mainly matters for web platform builds)
+  (add that origin to the backend `CORS_ORIGINS`; the app uses Bearer tokens,
+  not cookies, so CORS only matters for web platform builds)
 
 ## 4. Link the EAS project
 
@@ -55,8 +64,9 @@ npx eas login
 npx eas init
 ```
 
-`eas init` writes the real `extra.eas.projectId` into `app.json` (replace the
-placeholder `00000000-…`). Commit that change.
+`eas init` writes the real `extra.eas.projectId` into `app.json`. The previous
+all-zeros placeholder has been removed, so run `eas init` before the first
+build. Commit the resulting `app.json` change.
 
 ## 5. Build an installable APK (testing)
 
@@ -64,7 +74,8 @@ placeholder `00000000-…`). Commit that change.
 npx eas build --platform android --profile preview
 ```
 
-- `eas.json` `preview` profile: internal distribution, APK output, channel `preview`.
+- `eas.json` `preview` profile: internal distribution, APK output, channel
+  `preview`, `EXPO_PUBLIC_API_URL` pinned to the live Render backend.
 - EAS prints a download URL when finished; install on a device with
   "Install unknown apps" enabled.
 - Test: Marathi rendering, public registration without login, network loss

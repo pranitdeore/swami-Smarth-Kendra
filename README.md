@@ -157,5 +157,7 @@ Public web app (static)            Mobile app (APK / Play Store)
 ```
 
 Production API URL is supplied via `VITE_API_URL` (web) and
-`EXPO_PUBLIC_API_URL` (mobile) — never hardcoded to localhost.
+`EXPO_PUBLIC_API_URL` (mobile, pinned per EAS profile). The mobile release
+fallback is `https://swami-seva-backend.onrender.com`; localhost is only used
+when `__DEV__` is true. See `docs/ANDROID-BUILD.md`.
 # Shri-Swami-Samartha-Seva-Kendra-Manmad

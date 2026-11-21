@@ -20,6 +20,24 @@ import { usePersonForm, validatePerson, personPayload } from "../usePerson";
 import type { RootStackParamList } from "../navigation";
 
 type Props = NativeStackScreenProps<RootStackParamList, "Pahare">;
+type Gender = "female" | "male";
+
+function toMinutes(value: string): number {
+  const [hours, minutes] = value.split(":").map(Number);
+  return hours * 60 + (minutes || 0);
+}
+
+/** Same windows as the backend: women 08:00–20:00, men 20:00–08:00 across midnight. */
+function matchesGender(slot: PahareSlot, gender: Gender): boolean {
+  const start = toMinutes(slot.start_time);
+  const end = toMinutes(slot.end_time);
+  return gender === "female" ? start >= 480 && end <= 1200 : start >= 1200 || end <= 480;
+}
+
+function genderSortKey(slot: PahareSlot, gender: Gender): number {
+  const start = toMinutes(slot.start_time);
+  return gender === "male" && start < 1200 ? start + 1440 : start;
+}
 
 export function PahareScreen({ navigation }: Props) {
   const { t, lang, date, time, digits, errorText } = useI18n();
@@ -30,6 +48,9 @@ export function PahareScreen({ navigation }: Props) {
   const [selectedDate, setSelectedDate] = useState("");
   const [slots, setSlots] = useState<PahareSlot[]>([]);
   const [slotId, setSlotId] = useState<number | null>(null);
+  const [gender, setGender] = useState<Gender | null>(null);
+  const [slotsLoading, setSlotsLoading] = useState(false);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
@@ -49,14 +70,38 @@ export function PahareScreen({ navigation }: Props) {
   }, []);
 
   useEffect(() => {
-    if (!event || !selectedDate) return;
+    if (!event || !selectedDate || !gender) {
+      setSlots([]);
+      return;
+    }
+    let cancelled = false;
+    setSlotsLoading(true);
+    setSlotsError(null);
     api<{ slots: PahareSlot[] }>(
-      `/api/v1/public/pahare/slots?event_id=${event.id}&date=${selectedDate}`,
+      `/api/v1/public/pahare/slots?event_id=${event.id}&date=${selectedDate}&gender=${gender}`,
       { auth: false },
     )
-      .then((data) => setSlots(data.slots))
-      .catch(() => setSlots([]));
-  }, [event?.id, selectedDate]);
+      .then((data) => {
+        if (cancelled) return;
+        // Older deployed backends ignore `gender`; filter and order on the client too.
+        setSlots(
+          data.slots
+            .filter((slot) => matchesGender(slot, gender))
+            .sort((a, b) => genderSortKey(a, gender) - genderSortKey(b, gender)),
+        );
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setSlots([]);
+        setSlotsError(err instanceof ApiError ? err.detail : "generic");
+      })
+      .finally(() => {
+        if (!cancelled) setSlotsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [event?.id, selectedDate, gender]);
 
   const next = () => {
     setError(null);
@@ -66,7 +111,7 @@ export function PahareScreen({ navigation }: Props) {
       if (Object.keys(found).length) return;
     }
     if (step === 1 && !selectedDate) return;
-    if (step === 2 && !slotId) return;
+    if (step === 2 && (!gender || !slotId)) return;
     setStep((value) => value + 1);
   };
 
@@ -84,6 +129,7 @@ export function PahareScreen({ navigation }: Props) {
           devotee: personPayload(form.values),
           family_members: Number(form.values.family_members) || 0,
           notes: form.values.notes.trim() || null,
+          gender,
         },
       });
       setConfirmation(response);
@@ -163,6 +209,7 @@ export function PahareScreen({ navigation }: Props) {
                 onPress={() => {
                   setSelectedDate(day);
                   setSlotId(null);
+                  setGender(null);
                 }}
                 style={[styles.chip, selectedDate === day && styles.chipActive]}
               >
@@ -175,8 +222,39 @@ export function PahareScreen({ navigation }: Props) {
 
       {step === 2 ? (
         <Card>
+          <SectionTitle>{t("pahare.selectGender")}</SectionTitle>
+          <Text style={styles.muted}>{t("pahare.genderHint")}</Text>
+          <View style={styles.genderRow}>
+            {(["female", "male"] as Gender[]).map((value) => (
+              <Pressable
+                key={value}
+                onPress={() => {
+                  setGender(value);
+                  setSlotId(null);
+                }}
+                style={[styles.genderCard, gender === value && styles.genderCardActive]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: gender === value }}
+              >
+                <Text style={[styles.genderTitle, gender === value && styles.genderTitleActive]}>
+                  {value === "female" ? t("pahare.female") : t("pahare.male")}
+                </Text>
+                <Text style={styles.genderWindow}>
+                  {value === "female" ? t("pahare.femaleWindow") : t("pahare.maleWindow")}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+          {gender && slots.length > 0 ? <Text style={styles.tiny}>{t("pahare.overnightNote")}</Text> : null}
           <SectionTitle>{t("pahare.selectSlot")}</SectionTitle>
-          {slots.length === 0 ? <Text style={styles.muted}>{t("pahare.noSlots")}</Text> : null}
+          {slotsLoading ? <LoadingBlock /> : null}
+          {!slotsLoading && slotsError ? <ErrorBanner message={errorText(slotsError)} /> : null}
+          {!slotsLoading && !slotsError && !gender ? (
+            <Text style={styles.muted}>{t("pahare.noGenderSlots")}</Text>
+          ) : null}
+          {!slotsLoading && !slotsError && gender && slots.length === 0 ? (
+            <Text style={styles.muted}>{t("pahare.noSlots")}</Text>
+          ) : null}
           <View style={styles.slots}>
             {slots.map((slot) => (
               <Pressable
@@ -232,6 +310,7 @@ export function PahareScreen({ navigation }: Props) {
               setConfirmation(null);
               form.reset();
               setSlotId(null);
+              setGender(null);
               setStep(0);
             }}
           />
@@ -251,7 +330,11 @@ export function PahareScreen({ navigation }: Props) {
 
       {step < 3 ? (
         step === 2 ? (
-          <PrimaryButton label={submitting ? t("common.saving") : t("common.confirm")} onPress={submit} disabled={submitting || !slotId} />
+          <PrimaryButton
+            label={submitting ? t("common.saving") : t("common.confirm")}
+            onPress={submit}
+            disabled={submitting || !slotId || slotsLoading}
+          />
         ) : (
           <PrimaryButton label={`${t("common.next")} →`} onPress={next} disabled={step === 1 && !selectedDate} />
         )
@@ -269,6 +352,12 @@ const styles = StyleSheet.create({
   chipActive: { backgroundColor: colors.saffronSoft, borderColor: colors.saffron },
   chipText: { color: colors.brown, fontSize: 14 },
   chipTextActive: { fontWeight: "700", color: colors.saffronDeep },
+  genderRow: { flexDirection: "row", gap: spacing.sm, marginTop: spacing.sm, marginBottom: spacing.sm },
+  genderCard: { flex: 1, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 12, backgroundColor: colors.white, gap: 4 },
+  genderCardActive: { borderColor: colors.saffron, backgroundColor: colors.saffronSoft },
+  genderTitle: { fontSize: 16, fontWeight: "700", color: colors.brown },
+  genderTitleActive: { color: colors.saffronDeep },
+  genderWindow: { fontSize: 12, color: colors.muted },
   slots: { flexDirection: "row", flexWrap: "wrap", gap: spacing.sm },
   slot: { width: "47%", borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: 10, backgroundColor: colors.white, gap: 2 },
   slotActive: { borderColor: colors.saffron, backgroundColor: colors.saffronSoft },

@@ -41,7 +41,9 @@ class Settings:
     cors_origins: list[str] = field(
         default_factory=lambda: _list(
             "CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173",
+            "http://localhost:5173,http://127.0.0.1:5173,"
+            "http://localhost:5174,http://127.0.0.1:5174,"
+            "http://localhost:8081,http://127.0.0.1:8081",
         )
     )
     session_ttl_hours: int = int(os.getenv("SESSION_TTL_HOURS", "12"))
