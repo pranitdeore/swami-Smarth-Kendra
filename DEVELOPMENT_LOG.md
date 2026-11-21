@@ -1,5 +1,27 @@
 # Development Log
 
+## 2026-11-21 — Session: gender-based Pahare slots + 12-hour clock
+
+### Implemented
+- `formatTime` now renders 12-hour AM/PM times app-wide (`8:00 AM`, `12:00 PM`, `12:00 AM`), so Pahare slots and
+  management tables no longer show 24-hour values.
+- Pahare booking time step now starts with a gender choice (महिला 8:00 AM–8:00 PM, पुरुष 8:00 PM–8:00 AM). Slots are
+  filtered to that window, evening-first across midnight for men, with a selected-slot reset when gender changes.
+- Backend rules in `services.py`: `normalize_gender`, `slot_matches_gender`, `pahare_gender_sort_key`.
+  `GET /public/pahare/slots` accepts `gender` and returns only matching slots (invalid values → `invalid_gender`).
+  `POST /public/pahare/bookings` accepts `gender`, requires it for anonymous bookings (`gender_required`) and rejects
+  cross-window attempts (`gender_window_mismatch`); management bookings with no gender stay allowed.
+- Gender is saved to a devotee record when it is missing.
+
+### Verified
+- `pytest`: 54 passed (new `test_pahare_gender.py` covers female window, male overnight window, midnight crossing,
+  invalid gender, gender mismatch and missing gender).
+- Web production build passes.
+- Browser at 390 px: female list = 12 hourly slots 8:00 AM–8:00 PM; male list starts 8:00 PM, includes
+  `11:00 PM – 12:00 AM` and ends `7:00 AM – 8:00 AM`; switching gender clears the selected slot and disables Next;
+  no horizontal overflow; Marathi page and management Pahare table show 12-hour times.
+- Not repeated: a full UI booking submission for this screen (backend tests cover submission, duplicate, capacity).
+
 ## 2026-11-21 — Session: live Render backend integration + full responsive audit
 
 ### Implemented

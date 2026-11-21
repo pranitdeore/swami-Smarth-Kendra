@@ -27,7 +27,7 @@ export function usePublicInfo() {
   return { info, events: info?.active_events ?? [], loading, error };
 }
 
-export function useSlots(eventId: number | null, slotDate: string | null) {
+export function useSlots(eventId: number | null, slotDate: string | null, gender?: "male" | "female" | null) {
   const [slots, setSlots] = useState<PahareSlot[]>([]);
   const [dates, setDates] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -44,6 +44,7 @@ export function useSlots(eventId: number | null, slotDate: string | null) {
     setError(null);
     const query = new URLSearchParams({ event_id: String(eventId) });
     if (slotDate) query.set("date", slotDate);
+    if (gender) query.set("gender", gender);
     api<{ dates: string[]; slots: PahareSlot[] }>(`/api/v1/public/pahare/slots?${query.toString()}`)
       .then((data) => {
         if (!alive) return;
@@ -55,7 +56,7 @@ export function useSlots(eventId: number | null, slotDate: string | null) {
     return () => {
       alive = false;
     };
-  }, [eventId, slotDate]);
+  }, [eventId, slotDate, gender]);
 
   return { slots, dates, loading, error };
 }

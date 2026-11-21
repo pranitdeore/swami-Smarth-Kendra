@@ -444,3 +444,76 @@
 @media (max-width: 1100px) {
   .mgmt-aarti-split { grid-template-columns: 1fr; }
 }
+
+/* ------------------------------------------------------ pahare gender choice */
+
+.gender-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+.gender-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  min-height: 108px;
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: var(--text-base);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.gender-card:hover { border-color: var(--saffron); background: var(--ivory); }
+.gender-card:focus-visible { outline: 2px solid var(--saffron-deep); outline-offset: 2px; }
+.gender-card__icon { font-size: 1.5rem; line-height: 1; }
+.gender-card strong { color: var(--brown); }
+
+.gender-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--saffron);
+  border-radius: var(--radius-md);
+  background: var(--saffron-soft);
+}
+.gender-summary__value {
+  display: block;
+  font-size: var(--text-lg);
+  color: var(--brown);
+  line-height: 1.3;
+}
+
+@media (max-width: 420px) {
+  .gender-grid { grid-template-columns: 1fr; }
+  .gender-card { min-height: 88px; padding: var(--space-3); }
+}
+
+/* Keep 12-hour slot labels on one line inside narrow slot cards. */
+.slot__time { white-space: nowrap; }
+@media (max-width: 420px) {
+  .slot-grid { gap: var(--space-2); }
+  .slot { padding: 0.55rem 0.6rem; }
+  .slot__time { font-size: 0.92rem; }
+}
+.gender-summary__change {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-pill);
+  background: var(--white);
+  color: var(--maroon);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  min-height: 40px;
+  cursor: pointer;
+}
+.gender-summary__change:hover { background: var(--cream); }

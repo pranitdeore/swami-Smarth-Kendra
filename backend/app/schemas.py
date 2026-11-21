@@ -334,6 +334,7 @@ class PahareBookingCreate(BaseModel):
     slot_id: int
     devotee_id: int | None = None
     devotee: DevoteeCreate | None = None
+    gender: str | None = Field(default=None, max_length=20)
     family_members: int = Field(default=0, ge=0, le=50)
     notes: str | None = Field(default=None, max_length=1000)
 

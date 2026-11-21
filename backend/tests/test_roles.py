@@ -246,6 +246,7 @@ def test_public_devotee_registration_needs_no_login(client: TestClient, auth: di
         json={
             "event_id": event["id"],
             "slot_id": slot["id"],
+            "gender": "male",
             "devotee": new_devotee("9822077788", "लॉगिन नसलेला भक्त"),
             "family_members": 1,
         },

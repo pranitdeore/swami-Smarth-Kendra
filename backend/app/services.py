@@ -148,6 +148,39 @@ def resolve_devotee(
 # ---------------------------------------------------------------------- slots
 
 
+PAHARE_FEMALE_START = 8 * 60
+PAHARE_FEMALE_END = 20 * 60
+PAHARE_MALE_START = 20 * 60
+PAHARE_MALE_END = 8 * 60
+
+
+def normalize_gender(value: str | None) -> str | None:
+    """Map common inputs (and Marathi words) to ``male`` / ``female``."""
+    if not value:
+        return None
+    text = value.strip().lower()
+    if text in {"male", "m", "पुरुष", "पुरूष"}:
+        return "male"
+    if text in {"female", "f", "स्त्री", "महिला", "स्त्रिया"}:
+        return "female"
+    return None
+
+
+def slot_matches_gender(start, end, gender: str) -> bool:
+    """Pahare rule: women 8:00-20:00, men 20:00-08:00 (crossing midnight)."""
+    start_minutes = start.hour * 60 + start.minute
+    end_minutes = end.hour * 60 + end.minute
+    if gender == "female":
+        return PAHARE_FEMALE_START <= start_minutes < end_minutes <= PAHARE_FEMALE_END
+    return start_minutes >= PAHARE_MALE_START or end_minutes <= PAHARE_MALE_END
+
+
+def pahare_gender_sort_key(start) -> int:
+    """Evening slots first, then the early-morning half of the same night."""
+    minutes = start.hour * 60 + start.minute
+    return minutes if minutes >= PAHARE_MALE_START else minutes + 24 * 60
+
+
 def slot_status(booked: int, capacity: int) -> str:
     available = max(0, capacity - booked)
     if available == 0:
@@ -363,6 +396,15 @@ def create_pahare_booking(db: Session, data, actor: ManagementUser | None) -> Pa
         raise HTTPException(status_code=409, detail="slot_full")
 
     devotee, created = resolve_devotee(db, data.devotee_id, data.devotee, actor)
+
+    gender = normalize_gender(getattr(data, "gender", None)) or normalize_gender(devotee.gender)
+    if actor is None and gender is None:
+        raise HTTPException(status_code=422, detail="gender_required")
+    if gender is not None:
+        if not slot_matches_gender(slot.start_time, slot.end_time, gender):
+            raise HTTPException(status_code=409, detail="gender_window_mismatch")
+        if not devotee.gender:
+            devotee.gender = gender
 
     duplicate = db.scalar(
         select(PahareBooking).where(

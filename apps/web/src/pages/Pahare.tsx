@@ -10,6 +10,26 @@ import { emptyPerson, personPayload, validatePerson, type PersonValues } from ".
 
 const STEPS = ["form.stepName", "form.stepDate", "form.stepTime", "form.stepReview", "form.stepConfirm"] as const;
 
+type Gender = "male" | "female";
+
+function minutesOf(value: string): number {
+  const [hours, minutes] = value.split(":").map(Number);
+  return (hours || 0) * 60 + (minutes || 0);
+}
+
+function matchesGender(start: string, end: string, gender: Gender): boolean {
+  const from = minutesOf(start);
+  const to = minutesOf(end);
+  if (gender === "female") return from >= 8 * 60 && from < to && to <= 20 * 60;
+  return from >= 20 * 60 || to <= 8 * 60;
+}
+
+function maleOrder(a: PahareSlot, b: PahareSlot): number {
+  const key = (value: string) =>
+    minutesOf(value) >= 20 * 60 ? minutesOf(value) : minutesOf(value) + 24 * 60;
+  return key(a.start_time) - key(b.start_time);
+}
+
 export function PaharePage() {
   const { t, lang, date, time, digits, errorText } = useI18n();
   const { events, loading } = usePublicInfo();
@@ -19,12 +39,18 @@ export function PaharePage() {
   const [errors, setErrors] = useState<Partial<Record<keyof PersonValues, never>>>({});
   const [selectedDate, setSelectedDate] = useState<string>("");
   const [slotId, setSlotId] = useState<number | null>(null);
+  const [gender, setGender] = useState<Gender | "">("");
   const [submitting, setSubmitting] = useState(false);
   const [confirmation, setConfirmation] = useState<BookingConfirmation | null>(null);
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const event = useMemo(() => events.find((item) => item.id === eventId) ?? null, [events, eventId]);
-  const { slots, dates, loading: slotsLoading } = useSlots(eventId, selectedDate || null);
+  const { slots, dates, loading: slotsLoading } = useSlots(eventId, selectedDate || null, gender || null);
+  const genderSlots = useMemo(() => {
+    if (!gender) return [];
+    const filtered = slots.filter((slot) => matchesGender(slot.start_time, slot.end_time, gender));
+    return gender === "male" ? [...filtered].sort(maleOrder) : filtered;
+  }, [slots, gender]);
 
   useEffect(() => {
     if (!eventId && events.length > 0) setEventId(events[0].id);
@@ -69,6 +95,7 @@ export function PaharePage() {
         body: {
           event_id: eventId,
           slot_id: slotId,
+          gender: gender || undefined,
           devotee: personPayload(person),
           family_members: Number(person.family_members) || 0,
           notes: person.notes.trim() || null,
@@ -90,6 +117,7 @@ export function PaharePage() {
     setConfirmation(null);
     setPerson(emptyPerson);
     setSlotId(null);
+    setGender("");
     setStep(0);
   };
 
@@ -217,40 +245,100 @@ export function PaharePage() {
               <h2 className="card__title">{t("pahare.selectSlot")}</h2>
               <span className="badge badge--info">{date(selectedDate)}</span>
             </div>
-            <div className="slot-legend">
-              <span>
-                <i className="legend-available" /> {t("pahare.available")}
-              </span>
-              <span>
-                <i className="legend-few" /> {t("pahare.few")}
-              </span>
-              <span>
-                <i className="legend-full" /> {t("pahare.full")}
-              </span>
-            </div>
-            {slotsLoading ? <LoadingBlock /> : null}
-            {!slotsLoading && slots.length === 0 ? <Alert kind="warning">{t("pahare.noSlots")}</Alert> : null}
-            <div className="slot-grid">
-              {slots.map((slot) => (
-                <button
-                  key={slot.id}
-                  type="button"
-                  className={`slot ${slot.status === "full" ? "slot--full" : ""} ${slot.status === "few" ? "slot--few" : ""} ${slotId === slot.id ? "is-selected" : ""}`.trim()}
-                  onClick={() => setSlotId(slot.id)}
-                  disabled={slot.status === "full"}
-                  aria-pressed={slotId === slot.id}
-                >
-                  <span className="slot__time">
-                    {digits(time(slot.start_time))} – {digits(time(slot.end_time))}
+
+            {!gender ? (
+              <div className="stack">
+                <p className="card__hint mb-0">{t("pahare.genderHint")}</p>
+                <div className="gender-grid">
+                  <button
+                    type="button"
+                    className="gender-card"
+                    onClick={() => {
+                      setGender("female");
+                      setSlotId(null);
+                    }}
+                  >
+                    <span className="gender-card__icon" aria-hidden="true">🌤️</span>
+                    <strong>{t("pahare.female")}</strong>
+                    <span className="small muted">{t("pahare.femaleWindow")}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="gender-card"
+                    onClick={() => {
+                      setGender("male");
+                      setSlotId(null);
+                    }}
+                  >
+                    <span className="gender-card__icon" aria-hidden="true">🌙</span>
+                    <strong>{t("pahare.male")}</strong>
+                    <span className="small muted">{t("pahare.maleWindow")}</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <>
+                <div className="gender-summary">
+                  <span>
+                    <span className="tiny muted">{t("pahare.gender")}</span>
+                    <strong className="gender-summary__value">
+                      {gender === "female" ? t("pahare.female") : t("pahare.male")}
+                    </strong>
+                    <span className="small muted">
+                      {gender === "female" ? t("pahare.femaleWindow") : t("pahare.maleWindow")}
+                    </span>
                   </span>
-                  <span className="slot__meta">
-                    {slot.status === "full"
-                      ? t("pahare.full")
-                      : `${t("pahare.available")}: ${digits(String(slot.available))} / ${digits(String(slot.capacity))}`}
+                  <button
+                    type="button"
+                    className="gender-summary__change"
+                    onClick={() => {
+                      setGender("");
+                      setSlotId(null);
+                    }}
+                  >
+                    {t("pahare.changeGender")}
+                  </button>
+                </div>
+
+                <div className="slot-legend">
+                  <span>
+                    <i className="legend-available" /> {t("pahare.available")}
                   </span>
-                </button>
-              ))}
-            </div>
+                  <span>
+                    <i className="legend-few" /> {t("pahare.few")}
+                  </span>
+                  <span>
+                    <i className="legend-full" /> {t("pahare.full")}
+                  </span>
+                </div>
+                {gender === "male" ? <p className="tiny muted mb-0">{t("pahare.overnightNote")}</p> : null}
+                {slotsLoading ? <LoadingBlock /> : null}
+                {!slotsLoading && genderSlots.length === 0 ? (
+                  <Alert kind="warning">{t("pahare.noGenderSlots")}</Alert>
+                ) : null}
+                <div className="slot-grid">
+                  {genderSlots.map((slot) => (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      className={`slot ${slot.status === "full" ? "slot--full" : ""} ${slot.status === "few" ? "slot--few" : ""} ${slotId === slot.id ? "is-selected" : ""}`.trim()}
+                      onClick={() => setSlotId(slot.id)}
+                      disabled={slot.status === "full"}
+                      aria-pressed={slotId === slot.id}
+                    >
+                      <span className="slot__time">
+                        {digits(time(slot.start_time))} – {digits(time(slot.end_time))}
+                      </span>
+                      <span className="slot__meta">
+                        {slot.status === "full"
+                          ? t("pahare.full")
+                          : `${t("pahare.available")}: ${digits(String(slot.available))} / ${digits(String(slot.capacity))}`}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         ) : null}
 
@@ -296,6 +384,10 @@ export function PaharePage() {
                   <div className="detail-list__row">
                     <span>{t("common.date")}</span>
                     <span>{date(selectedDate)}</span>
+                  </div>
+                  <div className="detail-list__row">
+                    <span>{t("pahare.gender")}</span>
+                    <span>{gender === "female" ? t("pahare.female") : gender === "male" ? t("pahare.male") : "—"}</span>
                   </div>
                   <div className="detail-list__row">
                     <span>{t("common.time")}</span>
@@ -379,7 +471,7 @@ export function PaharePage() {
                 disabled={
                   (step === 0 && Object.keys(validatePerson(person)).length > 0 && false) ||
                   (step === 1 && !selectedDate) ||
-                  (step === 2 && !slotId)
+                  (step === 2 && (!slotId || !gender))
                 }
               >
                 {t("common.next")} →

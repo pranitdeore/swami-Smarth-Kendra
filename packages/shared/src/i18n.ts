@@ -115,6 +115,16 @@ const mr = {
   "pahare.subtitle": "आपल्या सोयीची वेळ निवडून पहाऱ्याची सेवा नोंदवा.",
   "pahare.selectDate": "दिनांक निवडा",
   "pahare.selectSlot": "वेळ निवडा",
+  "pahare.gender": "लिंग",
+  "pahare.selectGender": "लिंग निवडा",
+  "pahare.changeGender": "लिंग बदला",
+  "pahare.male": "पुरुष",
+  "pahare.female": "महिला",
+  "pahare.maleWindow": "रात्री ८:०० ते सकाळी ८:००",
+  "pahare.femaleWindow": "सकाळी ८:०० ते रात्री ८:००",
+  "pahare.genderHint": "आपल्या लिंगानुसार योग्य पहारे वेळा दाखवल्या जातील.",
+  "pahare.overnightNote": "रात्री १२:०० नंतरच्या वेळा पुढील दिवसाच्या सकाळपर्यंत असतात.",
+  "pahare.noGenderSlots": "या दिवशी या लिंगासाठी उपलब्ध पहारे नाहीत.",
   "pahare.available": "उपलब्ध",
   "pahare.few": "काही जागा शिल्लक",
   "pahare.full": "पूर्ण भरले",
@@ -203,6 +213,9 @@ const mr = {
   "errors.network": "इंटरनेट जोडणी उपलब्ध नाही. कृपया पुन्हा प्रयत्न करा.",
   "errors.timeout": "सर्व्हर सुरू होत आहे. कृपया थोड्या वेळाने पुन्हा प्रयत्न करा.",
   "errors.slot_full": "ही वेळ पूर्ण भरली आहे. कृपया दुसरी वेळ निवडा.",
+  "errors.gender_required": "कृपया आपले लिंग निवडा.",
+  "errors.gender_window_mismatch": "ही वेळ निवडलेल्या लिंगासाठी उपलब्ध नाही.",
+  "errors.invalid_gender": "कृपया वैध लिंग निवडा.",
   "errors.duplicate_booking": "या उपासकाची या वेळेसाठी नोंद आधीच झाली आहे.",
   "errors.duplicate_registration": "ही नोंद आधीच झालेली आहे.",
   "errors.event_not_active": "या कार्यक्रमासाठी नोंदणी सध्या उपलब्ध नाही.",
@@ -527,6 +540,16 @@ const en: Record<TranslationKey, string> = {
   "pahare.subtitle": "Choose a convenient time and register your pahare seva.",
   "pahare.selectDate": "Select date",
   "pahare.selectSlot": "Select time",
+  "pahare.gender": "Gender",
+  "pahare.selectGender": "Select gender",
+  "pahare.changeGender": "Change gender",
+  "pahare.male": "Male",
+  "pahare.female": "Female",
+  "pahare.maleWindow": "8:00 PM to 8:00 AM",
+  "pahare.femaleWindow": "8:00 AM to 8:00 PM",
+  "pahare.genderHint": "Time slots are shown according to the selected gender.",
+  "pahare.overnightNote": "Times after 12:00 AM continue into the next morning.",
+  "pahare.noGenderSlots": "No pahare slots are available for this gender on this date.",
   "pahare.available": "Available",
   "pahare.few": "Few spaces left",
   "pahare.full": "Full",
@@ -615,6 +638,9 @@ const en: Record<TranslationKey, string> = {
   "errors.network": "No internet connection. Please try again.",
   "errors.timeout": "The server is starting up. Please try again in a moment.",
   "errors.slot_full": "This slot is already full. Please choose another time.",
+  "errors.gender_required": "Please select your gender.",
+  "errors.gender_window_mismatch": "This time is not available for the selected gender.",
+  "errors.invalid_gender": "Please select a valid gender.",
   "errors.duplicate_booking": "This devotee already has a registration for this slot.",
   "errors.duplicate_registration": "This registration already exists.",
   "errors.event_not_active": "Registration is not open for this event.",
@@ -867,7 +893,10 @@ export function formatDate(value: string | null | undefined, lang: Lang): string
 
 export function formatTime(value: string | null | undefined): string {
   if (!value) return "—";
-  const [hours, minutes] = value.split(":");
-  if (hours === undefined || minutes === undefined) return value;
-  return `${hours.padStart(2, "0")}:${minutes.slice(0, 2)}`;
+  const [rawHours, minutes] = value.split(":");
+  if (rawHours === undefined || minutes === undefined) return value;
+  const hours = Number(rawHours) % 24;
+  const suffix = hours >= 12 ? "PM" : "AM";
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hour12}:${minutes.slice(0, 2)} ${suffix}`;
 }

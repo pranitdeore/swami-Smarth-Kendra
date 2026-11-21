@@ -36,7 +36,10 @@ Sessions are opaque bearer tokens stored hashed in the database with a 12-hour e
 
 ### Pahare Seva — COMPLETE
 - Event-scoped dates, time slots, capacity, duplicate prevention, cancellation, management view, search/filter, export.
-- Verified by `tests/test_pahare.py`.
+- **Gender-based schedule:** women 8:00 AM–8:00 PM, men 8:00 PM–8:00 AM across midnight. Filtering is applied by the
+  public slots API (`gender` query) and re-validated when booking (`gender_window_mismatch`, `gender_required`).
+- **12-hour clock everywhere in the app** (`formatTime`): `8:00 AM`, `12:00 PM`, `12:00 AM`.
+- Verified by `tests/test_pahare.py` and `tests/test_pahare_gender.py`.
 
 ### Parayan — COMPLETE
 - Configurable Parayan types per event, registration, management, status, search, export.

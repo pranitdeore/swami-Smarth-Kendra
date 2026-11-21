@@ -14,6 +14,7 @@ def _seed(client: TestClient, auth: dict, name: str = "अहवाल चाच
         json={
             "event_id": event["id"],
             "slot_id": slots[3]["id"],
+            "gender": "male",
             "devotee": {"full_name_mr": "अनिता गायकवाड", "mobile": "9822888001", "village": "येवला"},
         },
     )

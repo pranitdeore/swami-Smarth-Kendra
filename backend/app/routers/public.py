@@ -38,6 +38,9 @@ from ..services import (
     create_aarti_registration,
     create_pahare_booking,
     create_parayan_registration,
+    normalize_gender,
+    pahare_gender_sort_key,
+    slot_matches_gender,
     slots_for_event,
 )
 
@@ -102,11 +105,22 @@ def public_parayan_types(event_id: int, db: Session = Depends(get_db)):
 def public_slots(
     event_id: int,
     slot_date: date | None = Query(default=None, alias="date"),
+    gender: str | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
     all_slots = slots_for_event(db, event_id, active_only=True)
     dates = sorted({row["slot_date"] for row in all_slots})
     rows = [row for row in all_slots if slot_date is None or row["slot_date"] == slot_date]
+    normalized = normalize_gender(gender)
+    if gender and normalized is None:
+        raise HTTPException(status_code=422, detail="invalid_gender")
+    if normalized:
+        rows = [
+            row
+            for row in rows
+            if slot_matches_gender(row["start_time"], row["end_time"], normalized)
+        ]
+        rows.sort(key=lambda row: (row["slot_date"], pahare_gender_sort_key(row["start_time"])))
     rows = [row for row in rows if row["status"] != "full"]
     return {"event_id": event_id, "dates": dates, "slots": rows}
 
