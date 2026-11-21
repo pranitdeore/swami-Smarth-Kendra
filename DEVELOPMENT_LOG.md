@@ -1,5 +1,37 @@
 # Development Log
 
+## 2026-11-21 — Fix: Render deploy crashed on `management_users.is_archived`
+
+### Root cause
+- The production API started without applying the Alembic revisions: with `APP_ENV=production`
+  `Base.metadata.create_all` is skipped, and the dashboard start command was not the Blueprint's
+  `alembic upgrade head && ...`. The first ORM query (`ensure_initial_accounts`) selects
+  `management_users.is_archived`, so startup crashed because the production database did not have it.
+- `alembic upgrade head` could not repair it either: a database created before Alembic has all tables
+  but no `alembic_version`, so the baseline revision fails on the existing tables.
+
+### Fix
+- `backend/app/migrations.py`: schema gate in the FastAPI lifespan applies `alembic upgrade head`
+  before any ORM query, adopts a pre-Alembic database at baseline `5431e0122515`, then repairs additively.
+- `backend/app/schema_repair.py` + revision `e5a1c7b93f20`: add only the missing columns
+  (`management_users.is_archived`, `must_change_password`, `aarti_times.capacity`), the
+  `aarti_day_configs` table and the Aarti indexes. No drops, no truncation, no account changes.
+- Revisions `9d2b7c4f1a60` and `b7f3c2a91d04` are guarded, so adopting a database that already has the
+  newer columns/tables cannot fail with duplicate column/index errors.
+- `render.yaml`: plain `uvicorn` start command (migrations run in-app) plus `RUN_MIGRATIONS_ON_STARTUP`.
+- CORS: the deployed web origins are default-allowed and `CORS_ORIGINS` now extends that list instead of
+  replacing it. Web/mobile production API URL (`https://swami-seva-backend.onrender.com`) is unchanged
+  and matches `render.yaml`.
+
+### Verified
+- Legacy DB (tables, no `alembic_version`): adopted, migrated to `e5a1c7b93f20`, existing account row kept.
+- Stamped-at-head DB with `is_archived` dropped: startup repair restored the column and kept the rows.
+- Local DB upgraded `b7f3c2a91d04 -> e5a1c7b93f20`: both accounts and the single devotee unchanged.
+- `alembic check` on a fresh database: no new upgrade operations.
+- `APP_ENV=production` startup: `/health` ok; CORS allows the Render web origin, rejects an unknown origin.
+- Backend tests: 56 passed (54 existing + 2 schema-repair regression tests).
+- Not run: deploy against the real Render PostgreSQL (no credentials/dashboard access here).
+
 ## 2026-11-21 — Session: data cleanup, account audit and login verification (local DB)
 
 ### Data cleanup (SQLite `backend/swami_seva.db`)

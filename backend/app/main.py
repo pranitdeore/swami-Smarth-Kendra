@@ -19,6 +19,7 @@ from sqlalchemy import text
 from .config import settings
 from .db import Base, SessionLocal, engine
 from .deps import _session_user
+from .migrations import ensure_schema
 from .realtime import hub
 from .routers import aarti, auth, devotees, events, management, pahare, parayan, public, reports
 from .seed import ensure_initial_accounts, seed_demo
@@ -33,6 +34,9 @@ logger = logging.getLogger("swami_seva")
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     hub.bind_loop(asyncio.get_running_loop())
+    # Bring the database to the latest revision before any ORM query runs.
+    # This is additive/idempotent and never resets or truncates data.
+    ensure_schema()
     auto_create = os.getenv("AUTO_CREATE_TABLES", "false").lower() in {"1", "true", "yes"}
     if auto_create or not settings.is_production:
         Base.metadata.create_all(bind=engine)

@@ -48,7 +48,12 @@ cd backend
 .venv/Scripts/python -m alembic upgrade head
 ```
 
-Render's start command runs `alembic upgrade head` before starting the API.
+Render runs the API through `backend/app/migrations.py`: every startup applies the
+Alembic chain (`RUN_MIGRATIONS_ON_STARTUP=true`) before the first query. A database
+that already has tables but no `alembic_version` (created before Alembic was used)
+is adopted at the baseline revision and upgraded in place; revision
+`e5a1c7b93f20` adds any column/table/index that is still missing. Nothing is
+dropped or truncated, so existing accounts and registrations are preserved.
 `AUTO_CREATE_TABLES` stays `false` in production so schema changes are explicit.
 
 ## Backups

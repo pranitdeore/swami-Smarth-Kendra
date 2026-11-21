@@ -21,6 +21,31 @@ def _list(name: str, default: str = "") -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+DEFAULT_CORS_ORIGINS = (
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:5174",
+    "http://127.0.0.1:5174",
+    "http://localhost:8081",
+    "http://127.0.0.1:8081",
+    # Deployed web origins (Render static site / custom domain).
+    "https://swami-seva-manmad.onrender.com",
+    "https://swami-seva-web.onrender.com",
+    "https://sevasamarthmanmad.org",
+    "https://www.sevasamarthmanmad.org",
+)
+
+
+def _cors_origins() -> list[str]:
+    """Always allow the known project origins, plus any configured extras."""
+    origins = list(DEFAULT_CORS_ORIGINS)
+    for origin in _list("CORS_ORIGINS"):
+        origin = origin.rstrip("/")
+        if origin and origin not in origins:
+            origins.append(origin)
+    return origins
+
+
 def _normalize_db_url(url: str) -> str:
     """Render hands out postgres:// or postgresql:// URLs; SQLAlchemy needs a driver."""
     if url.startswith("postgres://"):
@@ -38,14 +63,9 @@ class Settings:
     database_url: str = _normalize_db_url(
         os.getenv("DATABASE_URL", f"sqlite:///{(BASE_DIR / 'swami_seva.db').as_posix()}")
     )
-    cors_origins: list[str] = field(
-        default_factory=lambda: _list(
-            "CORS_ORIGINS",
-            "http://localhost:5173,http://127.0.0.1:5173,"
-            "http://localhost:5174,http://127.0.0.1:5174,"
-            "http://localhost:8081,http://127.0.0.1:8081",
-        )
-    )
+    cors_origins: list[str] = field(default_factory=_cors_origins)
+    # Apply the Alembic revision chain during startup, before any ORM query.
+    run_startup_migrations: bool = _flag("RUN_MIGRATIONS_ON_STARTUP", "true")
     session_ttl_hours: int = int(os.getenv("SESSION_TTL_HOURS", "12"))
     bootstrap_admin_username: str = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "admin.sshree")
     bootstrap_admin_password: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "shree.swami")

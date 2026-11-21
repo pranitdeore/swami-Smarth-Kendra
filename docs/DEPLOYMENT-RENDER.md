@@ -30,7 +30,9 @@ Render. Mobile builds talk to the same API.
      Separate multiple origins with commas, no trailing slash.
    - `VITE_API_URL` — the API origin, e.g.
      `https://swami-seva-api.onrender.com` (no trailing slash).
-5. Apply. The API runs `alembic upgrade head` at every deploy before starting.
+5. Apply. The API applies the Alembic migrations itself during startup (before the
+   first database query), so it also works when the service's start command in the
+   Render dashboard is a plain `uvicorn app.main:app --host 0.0.0.0 --port $PORT`.
 
 ## 3. Verify
 
@@ -61,6 +63,7 @@ after changing `VITE_API_URL` — Render does this automatically on deploy).
 | `SESSION_TTL_HOURS` | no | default 12 |
 | `SEED_DEMO_DATA` | no | must be `false` in production |
 | `AUTO_CREATE_TABLES` | no | `false`; migrations manage the schema |
+| `RUN_MIGRATIONS_ON_STARTUP` | no | `true`; applies the Alembic chain and adopts pre-Alembic databases |
 | `RATE_LIMIT_PER_MINUTE` | no | default 120 |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | no | default 10 |
 
