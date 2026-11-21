@@ -20,7 +20,11 @@ Render. Mobile builds talk to the same API.
    - `swami-seva-api` (Python web service, root directory `backend`)
    - `swami-seva-web` (static site)
 4. Fill the `sync: false` values when prompted:
-   - `BOOTSTRAP_ADMIN_PASSWORD` — the management password (never commit it).
+   - `BOOTSTRAP_ADMIN_PASSWORD` — defaults to the documented initial password
+     `shree.swami` for login `admin.sshree`; set your own before the first
+     deploy. Either way the account must change it at first sign-in.
+   - `BOOTSTRAP_STAFF_PASSWORD` — initial password for the `staff.swami`
+     management account (same default and first-login rule).
    - `CORS_ORIGINS` — the static site origin, e.g.
      `https://swami-seva-web.onrender.com`. Add the custom domain later too.
      Separate multiple origins with commas, no trailing slash.
@@ -51,16 +55,19 @@ after changing `VITE_API_URL` — Render does this automatically on deploy).
 | `APP_ENV` | yes | `production` |
 | `CORS_ORIGINS` | yes | comma-separated allowed browser origins |
 | `BOOTSTRAP_ADMIN_PASSWORD` | first deploy | creates the first admin only when no user exists |
-| `BOOTSTRAP_ADMIN_USERNAME` | no | default `admin` |
+| `BOOTSTRAP_ADMIN_USERNAME` | no | default `admin.sshree` |
+| `BOOTSTRAP_STAFF_USERNAME` | no | default `staff.swami` |
+| `BOOTSTRAP_STAFF_PASSWORD` | no | initial staff password, default `shree.swami`; used only while the account does not exist |
 | `SESSION_TTL_HOURS` | no | default 12 |
 | `SEED_DEMO_DATA` | no | must be `false` in production |
 | `AUTO_CREATE_TABLES` | no | `false`; migrations manage the schema |
 | `RATE_LIMIT_PER_MINUTE` | no | default 120 |
 | `LOGIN_RATE_LIMIT_PER_MINUTE` | no | default 10 |
 
-After the first successful deploy, remove `BOOTSTRAP_ADMIN_PASSWORD` from the
-environment (or rotate it) — changing it later does not change the existing
-admin password. Use Settings → Change password, or:
+After the first successful deploy and the forced password change, remove
+`BOOTSTRAP_ADMIN_PASSWORD` from the environment — changing it later does not
+change the existing admin password. Staff accounts are then created by the admin
+under Management accounts (temporary password shown once). Use Settings → Change password, or:
 
 ```bash
 cd backend

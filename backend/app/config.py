@@ -45,11 +45,14 @@ class Settings:
         )
     )
     session_ttl_hours: int = int(os.getenv("SESSION_TTL_HOURS", "12"))
-    bootstrap_admin_username: str = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "admin")
-    bootstrap_admin_password: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "")
+    bootstrap_admin_username: str = os.getenv("BOOTSTRAP_ADMIN_USERNAME", "admin.sshree")
+    bootstrap_admin_password: str = os.getenv("BOOTSTRAP_ADMIN_PASSWORD", "shree.swami")
     bootstrap_admin_name: str = os.getenv(
-        "BOOTSTRAP_ADMIN_NAME", "व्यवस्थापक / Administrator"
+        "BOOTSTRAP_ADMIN_NAME", "प्रशासक / Administrator"
     )
+    bootstrap_staff_username: str = os.getenv("BOOTSTRAP_STAFF_USERNAME", "staff.swami")
+    bootstrap_staff_password: str = os.getenv("BOOTSTRAP_STAFF_PASSWORD", "shree.swami")
+    bootstrap_staff_name: str = os.getenv("BOOTSTRAP_STAFF_NAME", "सेवा कर्मचारी / Staff")
     seed_demo_data: bool = _flag(
         "SEED_DEMO_DATA", "true" if os.getenv("APP_ENV", "development") == "development" else "false"
     )

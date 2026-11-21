@@ -196,7 +196,7 @@ export function DevoteesPage() {
   return (
     <div className="stack">
       <div className="row-between">
-        <h2 style={{ margin: 0 }}>{t("management.devotees")}</h2>
+        <span />
         <Button onClick={openCreate}>+ {t("devotees.add")}</Button>
       </div>
 
@@ -228,7 +228,7 @@ export function DevoteesPage() {
       ) : (
         <>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table--cards">
               <thead>
                 <tr>
                   <th>{t("common.name")}</th>
@@ -241,20 +241,20 @@ export function DevoteesPage() {
               <tbody>
                 {items.map((devotee) => (
                   <tr key={devotee.id}>
-                    <td>
+                    <td data-label={t("common.name")}>
                       <strong>{devotee.full_name_mr}</strong>
                       {devotee.full_name_en ? <div className="tiny muted">{devotee.full_name_en}</div> : null}
                     </td>
-                    <td className="nowrap">{digits(devotee.mobile)}</td>
-                    <td>{devotee.village}</td>
-                    <td>
+                    <td data-label={t("common.mobile")} className="nowrap">{digits(devotee.mobile)}</td>
+                    <td data-label={t("common.village")}>{devotee.village}</td>
+                    <td data-label={t("common.status")}>
                       {devotee.is_archived ? (
                         <span className="badge badge--neutral">{t("devotees.archive")}</span>
                       ) : (
                         <StatusBadge status="active" />
                       )}
                     </td>
-                    <td>
+                    <td className="cell-actions">
                       <div className="cell-actions">
                         <Button variant="secondary" size="sm" onClick={() => openEdit(devotee)}>
                           {t("common.edit")}

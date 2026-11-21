@@ -56,8 +56,6 @@ export function AuditPage() {
 
   return (
     <div className="stack">
-      <h2 style={{ margin: 0 }}>{t("audit.title")}</h2>
-
       {error ? <Alert kind="error" onRetry={load}>{errorText(error)}</Alert> : null}
 
       <div className="filter-bar">
@@ -83,7 +81,7 @@ export function AuditPage() {
       {data && data.items.length > 0 ? (
         <Card>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table--cards">
               <thead>
                 <tr>
                   <th>{t("common.date")}</th>
@@ -96,16 +94,16 @@ export function AuditPage() {
               <tbody>
                 {data.items.map((row) => (
                   <tr key={row.id}>
-                    <td className="nowrap">{new Date(row.created_at).toLocaleString()}</td>
-                    <td>{row.actor_name}</td>
-                    <td>
+                    <td data-label={t("common.date")} className="nowrap">{new Date(row.created_at).toLocaleString()}</td>
+                    <td data-label={t("audit.actor")}>{row.actor_name}</td>
+                    <td data-label={t("audit.action")}>
                       <span className="badge badge--info">{row.action}</span>
                     </td>
-                    <td>
+                    <td data-label={t("audit.entity")}>
                       {row.entity_type}
                       {row.entity_id ? <div className="tiny muted">#{row.entity_id}</div> : null}
                     </td>
-                    <td className="small" style={{ maxWidth: 380, wordBreak: "break-word" }}>
+                    <td data-label={t("audit.details")} className="small" style={{ maxWidth: 380, wordBreak: "break-word" }}>
                       {row.details}
                     </td>
                   </tr>

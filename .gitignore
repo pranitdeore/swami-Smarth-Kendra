@@ -5,6 +5,13 @@ __pycache__/
 venv/
 *.sqlite3
 *.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.db.bak-*
+*.db-shm.bak-*
+*.db-wal.bak-*
+*.bak-*
 .pytest_cache/
 .ruff_cache/
 
@@ -24,6 +31,10 @@ apps/mobile/ios/
 !.env.example
 !**/.env.example
 
+# Local scratch
+.tmp/
+screenshots/
+
 # Logs & OS
 *.log
 .DS_Store
@@ -35,5 +46,7 @@ build/
 *.aab
 *.tsbuildinfo
 apps/web/dist/
+apps/mobile/dist/
+apps/mobile/dist-web/
 apps/mobile/.expo/
 

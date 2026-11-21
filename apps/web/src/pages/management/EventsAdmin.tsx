@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { EventDetail } from "@shared/types";
 import { ApiError, api } from "../../api";
+import { useAuth } from "../../auth";
 import { useI18n } from "../../i18n";
 import { useRealtime } from "../../realtime";
 import {
@@ -46,6 +47,8 @@ const EMPTY: EventForm = {
 
 export function EventsAdminPage() {
   const { t, lang, date, digits, errorText } = useI18n();
+  const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { revision } = useRealtime();
   const [events, setEvents] = useState<EventDetail[]>([]);
   const [loading, setLoading] = useState(true);
@@ -250,7 +253,8 @@ export function EventsAdminPage() {
     <div className="stack">
       <div className="row-between">
         <h2 style={{ margin: 0 }}>{t("management.events")}</h2>
-        <Button onClick={openCreate}>+ {t("eventsMgmt.create")}</Button>
+        {/* Event creation, publication and cancellation belong to the admin. */}
+        {isAdmin ? <Button onClick={openCreate}>+ {t("eventsMgmt.create")}</Button> : null}
       </div>
 
       {error ? <Alert kind="error" onRetry={load}>{errorText(error)}</Alert> : null}
@@ -279,15 +283,19 @@ export function EventsAdminPage() {
               <span>🗓️ {digits(String(event.pahare_slot_count))} {t("pahareMgmt.slots")}</span>
             </div>
             <div className="row mt-4">
-              <Button variant="secondary" size="sm" onClick={() => openEdit(event)}>
-                {t("eventsMgmt.edit")}
-              </Button>
+              {isAdmin ? (
+                <Button variant="secondary" size="sm" onClick={() => openEdit(event)}>
+                  {t("eventsMgmt.edit")}
+                </Button>
+              ) : null}
               <Button variant="ghost" size="sm" onClick={() => setConfigId(event.id)}>
                 ⚙️ {t("eventsMgmt.slotConfig")}
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => toggleStatus(event)}>
-                {event.status === "active" ? t("eventsMgmt.deactivate") : t("eventsMgmt.activate")}
-              </Button>
+              {isAdmin ? (
+                <Button variant="ghost" size="sm" onClick={() => toggleStatus(event)}>
+                  {event.status === "active" ? t("eventsMgmt.deactivate") : t("eventsMgmt.activate")}
+                </Button>
+              ) : null}
             </div>
           </Card>
         ))}

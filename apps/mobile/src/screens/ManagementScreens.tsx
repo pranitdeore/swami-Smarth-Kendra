@@ -117,21 +117,30 @@ export function ManagementLoginScreen({ navigation }: LoginProps) {
 }
 
 export function ManagementHomeScreen({ navigation }: HomeProps) {
-  const { t, lang, date, digits } = useI18n();
+  const { t, lang, date, digits, errorText } = useI18n();
   const [data, setData] = useState<DashboardData | null>(null);
   const [user, setUser] = useState<ManagementUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [changing, setChanging] = useState(false);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
     try {
-      const [dashboard, me] = await Promise.all([
-        api<DashboardData>("/api/v1/management/dashboard"),
-        api<ManagementUser>("/api/v1/management/me"),
-      ]);
-      setData(dashboard);
+      const me = await api<ManagementUser>("/api/v1/management/me");
       setUser(me);
+      if (me.must_change_password) {
+        // The admin-issued temporary password must be replaced before anything else.
+        setData(null);
+        setError(null);
+        return;
+      }
+      const dashboard = await api<DashboardData>("/api/v1/management/dashboard");
+      setData(dashboard);
       setError(null);
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -169,7 +178,78 @@ export function ManagementHomeScreen({ navigation }: HomeProps) {
     navigation.replace("ManagementLogin");
   };
 
+  const changePassword = async () => {
+    setPasswordError(null);
+    if (newPassword.length < 8) {
+      setPasswordError("validation.passwordMin");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPasswordError("management.passwordsMismatch");
+      return;
+    }
+    setChanging(true);
+    try {
+      await api("/api/v1/management/change-password", {
+        method: "POST",
+        body: { current_password: currentPassword, new_password: newPassword },
+      });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      await load();
+    } catch (err) {
+      setPasswordError(err instanceof ApiError ? err.detail : "generic");
+    } finally {
+      setChanging(false);
+    }
+  };
+
+  const cancel = async () => {
+    await saveToken(null);
+    navigation.replace("ManagementLogin");
+  };
+
   if (loading) return <Screen scroll={false}>{<LoadingBlock />}</Screen>;
+
+  if (user?.must_change_password) {
+    return (
+      <Screen>
+        <View style={styles.loginHeader}>
+          <Logo />
+          <Text style={styles.title}>{t("management.newPasswordTitle")}</Text>
+          <Text style={styles.muted}>{t("management.newPasswordNote")}</Text>
+          <Text style={styles.muted}>{user.username}</Text>
+        </View>
+        <Card>
+          <Field label={t("management.currentPassword")}>
+            <Input value={currentPassword} onChangeText={setCurrentPassword} secureTextEntry />
+          </Field>
+          <Field label={t("management.newPassword")}>
+            <Input value={newPassword} onChangeText={setNewPassword} secureTextEntry />
+          </Field>
+          <Field label={t("management.confirmPassword")}>
+            <Input value={confirmPassword} onChangeText={setConfirmPassword} secureTextEntry />
+          </Field>
+          {passwordError ? (
+            <ErrorBanner
+              message={
+                passwordError === "management.passwordsMismatch"
+                  ? t("management.passwordsMismatch")
+                  : errorText(passwordError)
+              }
+            />
+          ) : null}
+          <PrimaryButton
+            label={changing ? t("common.saving") : t("management.changePassword")}
+            onPress={changePassword}
+            disabled={changing || !currentPassword || newPassword.length < 8}
+          />
+          <PrimaryButton label={t("nav.logout")} variant="secondary" onPress={cancel} />
+        </Card>
+      </Screen>
+    );
+  }
 
   return (
     <Screen>

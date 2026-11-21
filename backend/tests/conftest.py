@@ -8,7 +8,7 @@ import pathlib
 os.environ.setdefault("APP_ENV", "testing")
 os.environ.setdefault("SEED_DEMO_DATA", "false")
 os.environ.setdefault("BOOTSTRAP_ADMIN_PASSWORD", "TestAdmin@123")
-os.environ.setdefault("BOOTSTRAP_ADMIN_USERNAME", "admin")
+os.environ.setdefault("BOOTSTRAP_ADMIN_USERNAME", "admin.sshree")
 os.environ.setdefault("RATE_LIMIT_PER_MINUTE", "100000")
 os.environ.setdefault("LOGIN_RATE_LIMIT_PER_MINUTE", "100000")
 
@@ -24,7 +24,10 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from app.main import app  # noqa: E402
 
-ADMIN = {"username": "admin", "password": "TestAdmin@123"}
+ADMIN = {"username": "admin.sshree", "password": "TestAdmin@123"}
+# The bootstrap credential is single-use: the admin must set a new password at
+# first login, exactly as in production.
+ADMIN_PASSWORD = "TestAdmin@456!"
 
 
 @pytest.fixture(scope="session")
@@ -34,11 +37,25 @@ def client():
 
 
 @pytest.fixture(scope="session")
-def auth(client: TestClient) -> dict:
+def admin_login(client: TestClient) -> dict:
     response = client.post("/api/v1/management/login", json=ADMIN)
     assert response.status_code == 200, response.text
-    token = response.json()["token"]
-    return {"Authorization": f"Bearer {token}"}
+    return response.json()
+
+
+@pytest.fixture(scope="session")
+def auth(client: TestClient, admin_login: dict) -> dict:
+    """Admin session after completing the forced first-login password change."""
+    token = admin_login["token"]
+    headers = {"Authorization": f"Bearer {token}"}
+    if admin_login["user"]["must_change_password"]:
+        changed = client.post(
+            "/api/v1/management/change-password",
+            json={"current_password": ADMIN["password"], "new_password": ADMIN_PASSWORD},
+            headers=headers,
+        )
+        assert changed.status_code == 200, changed.text
+    return headers
 
 
 def create_active_event(client: TestClient, headers: dict, name_mr: str = "चाचणी उत्सव", name_en: str = "Test Festival") -> dict:

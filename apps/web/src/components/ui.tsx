@@ -302,6 +302,14 @@ export function LanguageSwitch() {
       <button type="button" aria-pressed={lang === "en"} onClick={() => setLang("en")}>
         English
       </button>
+      <button
+        type="button"
+        className="lang-switch__toggle"
+        onClick={() => setLang(lang === "mr" ? "en" : "mr")}
+        aria-label={lang === "mr" ? "Switch to English" : "मराठीत बदला"}
+      >
+        {lang === "mr" ? "EN" : "मराठी"}
+      </button>
     </div>
   );
 }

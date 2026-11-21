@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import audit, current_user
+from ..deps import audit, current_user, require_admin
 from ..models import (
     AartiRegistration,
     AartiTime,
@@ -66,7 +66,8 @@ def list_events(
 def create_event(
     payload: EventCreate,
     db: Session = Depends(get_db),
-    user: ManagementUser = Depends(current_user),
+    # Event creation, publication and cancellation belong to the admin.
+    user: ManagementUser = Depends(require_admin),
 ):
     data = payload.model_dump(exclude={"parayan_types", "aarti_times"})
     event = Event(**data, created_by=user.full_name, updated_by=user.full_name)
@@ -81,6 +82,7 @@ def create_event(
                 aarti_time=_parse_time(aarti.aarti_time),
                 label_mr=aarti.label_mr,
                 label_en=aarti.label_en,
+                capacity=aarti.capacity,
                 is_active=aarti.is_active,
             )
         )
@@ -103,7 +105,7 @@ def update_event(
     event_id: int,
     payload: EventUpdate,
     db: Session = Depends(get_db),
-    user: ManagementUser = Depends(current_user),
+    user: ManagementUser = Depends(require_admin),
 ):
     event = _get_event(db, event_id)
     changes = payload.model_dump(exclude_unset=True)
@@ -121,7 +123,7 @@ def update_event(
 
 @router.delete("/{event_id}", response_model=EventOut)
 def cancel_event(
-    event_id: int, db: Session = Depends(get_db), user: ManagementUser = Depends(current_user)
+    event_id: int, db: Session = Depends(get_db), user: ManagementUser = Depends(require_admin)
 ):
     event = _get_event(db, event_id)
     event.status = EventStatus.cancelled
@@ -206,7 +208,7 @@ def add_aarti_time(
     event_id: int,
     payload: AartiTimeBase,
     db: Session = Depends(get_db),
-    user: ManagementUser = Depends(current_user),
+    user: ManagementUser = Depends(require_admin),
 ):
     event = _get_event(db, event_id)
     value = _parse_time(payload.aarti_time)
@@ -218,6 +220,7 @@ def add_aarti_time(
         aarti_time=value,
         label_mr=payload.label_mr,
         label_en=payload.label_en,
+        capacity=payload.capacity,
         is_active=payload.is_active,
     )
     db.add(aarti)
@@ -234,7 +237,7 @@ def update_aarti_time(
     aarti_id: int,
     payload: AartiTimeBase,
     db: Session = Depends(get_db),
-    user: ManagementUser = Depends(current_user),
+    user: ManagementUser = Depends(require_admin),
 ):
     aarti = db.get(AartiTime, aarti_id)
     if aarti is None or aarti.event_id != event_id:
@@ -242,6 +245,7 @@ def update_aarti_time(
     aarti.aarti_time = _parse_time(payload.aarti_time)
     aarti.label_mr = payload.label_mr
     aarti.label_en = payload.label_en
+    aarti.capacity = payload.capacity
     aarti.is_active = payload.is_active
     audit(db, user, "aarti_time_updated", "aarti_time", aarti.id)
     db.commit()
@@ -254,7 +258,7 @@ def delete_aarti_time(
     event_id: int,
     aarti_id: int,
     db: Session = Depends(get_db),
-    user: ManagementUser = Depends(current_user),
+    user: ManagementUser = Depends(require_admin),
 ):
     aarti = db.get(AartiTime, aarti_id)
     if aarti is None or aarti.event_id != event_id:

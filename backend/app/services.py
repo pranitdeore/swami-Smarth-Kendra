@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .deps import audit
 from .models import (
+    AartiDayConfig,
     AartiRegistration,
     AartiTime,
     AttendanceStatus,
@@ -580,6 +581,7 @@ def update_parayan_registration(
 
 
 def aarti_slots(db: Session, event_id: int, slot_date: date) -> list[dict]:
+    """All active Aarti times for one date with live booking counts."""
     times = list(
         db.scalars(
             select(AartiTime)
@@ -587,26 +589,159 @@ def aarti_slots(db: Session, event_id: int, slot_date: date) -> list[dict]:
             .order_by(AartiTime.aarti_time)
         )
     )
-    taken = set(
+    if not times:
+        return []
+    time_ids = [t.id for t in times]
+    rows = db.execute(
+        select(AartiRegistration.aarti_time_id, Devotee.full_name_mr, AartiRegistration.id)
+        .join(Devotee, Devotee.id == AartiRegistration.devotee_id)
+        .where(
+            AartiRegistration.slot_date == slot_date,
+            AartiRegistration.aarti_time_id.in_(time_ids),
+            AartiRegistration.status == RegistrationStatus.registered,
+        )
+        .order_by(AartiRegistration.created_at)
+    ).all()
+    by_time: dict[int, dict] = {}
+    for time_id, name, reg_id in rows:
+        entry = by_time.setdefault(time_id, {"names": [], "ids": []})
+        entry["names"].append(name)
+        entry["ids"].append(reg_id)
+
+    slots: list[dict] = []
+    for t in times:
+        taken = by_time.get(t.id, {"names": [], "ids": []})
+        booked = len(taken["names"])
+        capacity = max(1, t.capacity or 1)
+        available = max(0, capacity - booked)
+        status = "full" if available == 0 else ("partial" if booked else "available")
+        slots.append(
+            {
+                "aarti_time_id": t.id,
+                "slot_date": slot_date,
+                "aarti_time": t.aarti_time,
+                "label_mr": t.label_mr,
+                "label_en": t.label_en,
+                "is_active": t.is_active,
+                "capacity": capacity,
+                "booked": booked > 0,
+                "booked_count": booked,
+                "available": available,
+                "status": status,
+                "devotee_names": taken["names"],
+                "registration_ids": taken["ids"],
+            }
+        )
+    return slots
+
+
+def aarti_day_config(db: Session, event_id: int, day: date) -> AartiDayConfig | None:
+    return db.scalar(
+        select(AartiDayConfig).where(AartiDayConfig.event_id == event_id, AartiDayConfig.day == day)
+    )
+
+
+def aarti_day_is_open(event: Event, day: date, config: AartiDayConfig | None) -> bool:
+    if not (event.start_date <= day <= event.end_date):
+        return False
+    if config is not None:
+        return config.is_open
+    return True
+
+
+def aarti_day(db: Session, event: Event, day: date) -> dict:
+    config = aarti_day_config(db, event.id, day)
+    slots = aarti_slots(db, event.id, day)
+    is_open = aarti_day_is_open(event, day, config)
+    capacity = sum(slot["capacity"] for slot in slots) if is_open else 0
+    booked = sum(slot["booked_count"] for slot in slots)
+    if not is_open or not slots:
+        status = "closed"
+    elif booked >= capacity:
+        status = "full"
+    elif booked:
+        status = "partial"
+    else:
+        status = "available"
+    return {
+        "event_id": event.id,
+        "day": day,
+        "is_open": is_open,
+        "note": config.note if config else None,
+        "capacity": capacity,
+        "booked": booked,
+        "status": status,
+        "slots": slots if is_open else [],
+    }
+
+
+def aarti_calendar(db: Session, event: Event, year: int, month: int) -> dict:
+    import calendar as _calendar
+
+    first = date(year, month, 1)
+    last = date(year, month, _calendar.monthrange(year, month)[1])
+    start = max(first, event.start_date)
+    end = min(last, event.end_date)
+    active_times = list(
         db.scalars(
-            select(AartiRegistration.aarti_time_id).where(
-                AartiRegistration.slot_date == slot_date,
-                AartiRegistration.status == RegistrationStatus.registered,
-            )
+            select(AartiTime).where(AartiTime.event_id == event.id, AartiTime.is_active.is_(True))
         )
     )
-    return [
-        {
-            "aarti_time_id": t.id,
-            "slot_date": slot_date,
-            "aarti_time": t.aarti_time,
-            "label_mr": t.label_mr,
-            "label_en": t.label_en,
-            "is_active": t.is_active,
-            "booked": t.id in taken,
-        }
-        for t in times
-    ]
+    total_capacity = sum(max(1, t.capacity or 1) for t in active_times)
+    counts = dict(
+        db.execute(
+            select(AartiRegistration.slot_date, func.count())
+            .where(
+                AartiRegistration.event_id == event.id,
+                AartiRegistration.status == RegistrationStatus.registered,
+                AartiRegistration.slot_date >= start,
+                AartiRegistration.slot_date <= end,
+            )
+            .group_by(AartiRegistration.slot_date)
+        ).all()
+    )
+    overrides = {
+        cfg.day: cfg
+        for cfg in db.scalars(
+            select(AartiDayConfig).where(
+                AartiDayConfig.event_id == event.id,
+                AartiDayConfig.day >= start,
+                AartiDayConfig.day <= end,
+            )
+        )
+    }
+    days = []
+    cursor = start
+    while cursor <= end:
+        config = overrides.get(cursor)
+        is_open = aarti_day_is_open(event, cursor, config) and bool(active_times)
+        booked = counts.get(cursor, 0) if is_open else 0
+        if not is_open:
+            status = "closed"
+        elif total_capacity == 0 or booked >= total_capacity:
+            status = "full"
+        elif booked:
+            status = "partial"
+        else:
+            status = "available"
+        days.append(
+            {
+                "day": cursor,
+                "is_open": is_open,
+                "capacity": total_capacity if is_open else 0,
+                "booked": booked,
+                "status": status,
+            }
+        )
+        cursor += timedelta(days=1)
+    return {
+        "event_id": event.id,
+        "year": year,
+        "month": month,
+        "event_start": event.start_date,
+        "event_end": event.end_date,
+        "days": days,
+    }
 
 
 def create_aarti_registration(db: Session, data, actor: ManagementUser | None) -> AartiRegistration:
@@ -618,19 +753,35 @@ def create_aarti_registration(db: Session, data, actor: ManagementUser | None) -
     if aarti is None or aarti.event_id != event.id or not aarti.is_active:
         raise HTTPException(status_code=404, detail="aarti_time_not_found")
     ensure_date_in_event(event, data.slot_date)
+    config = aarti_day_config(db, event.id, data.slot_date)
+    if not aarti_day_is_open(event, data.slot_date, config):
+        raise HTTPException(status_code=409, detail="aarti_closed")
 
     acquire_write_lock(db)
-    existing = db.scalar(
-        select(AartiRegistration).where(
+    capacity = max(1, aarti.capacity or 1)
+    booked = db.scalar(
+        select(func.count())
+        .select_from(AartiRegistration)
+        .where(
             AartiRegistration.aarti_time_id == aarti.id,
             AartiRegistration.slot_date == data.slot_date,
             AartiRegistration.status == RegistrationStatus.registered,
         )
-    )
-    if existing is not None:
+    ) or 0
+    if booked >= capacity:
         raise HTTPException(status_code=409, detail="slot_full")
 
     devotee, created = resolve_devotee(db, data.devotee_id, data.devotee, actor)
+    already = db.scalar(
+        select(AartiRegistration.id).where(
+            AartiRegistration.aarti_time_id == aarti.id,
+            AartiRegistration.slot_date == data.slot_date,
+            AartiRegistration.devotee_id == devotee.id,
+            AartiRegistration.status == RegistrationStatus.registered,
+        )
+    )
+    if already:
+        raise HTTPException(status_code=409, detail="duplicate_registration")
 
     registration = AartiRegistration(
         reference=next_reference(db, AartiRegistration, "ART"),
@@ -679,16 +830,33 @@ def update_aarti_registration(
         if aarti is None or aarti.event_id != registration.event_id:
             raise HTTPException(status_code=404, detail="aarti_time_not_found")
         ensure_date_in_event(registration.event, target_date)
-        duplicate = db.scalar(
-            select(AartiRegistration).where(
+        config = aarti_day_config(db, registration.event_id, target_date)
+        if not aarti_day_is_open(registration.event, target_date, config):
+            raise HTTPException(status_code=409, detail="aarti_closed")
+        capacity = max(1, aarti.capacity or 1)
+        booked = db.scalar(
+            select(func.count())
+            .select_from(AartiRegistration)
+            .where(
                 AartiRegistration.aarti_time_id == target_time,
                 AartiRegistration.slot_date == target_date,
                 AartiRegistration.status == RegistrationStatus.registered,
                 AartiRegistration.id != registration.id,
             )
+        ) or 0
+        if booked >= capacity:
+            raise HTTPException(status_code=409, detail="slot_full")
+        duplicate = db.scalar(
+            select(AartiRegistration.id).where(
+                AartiRegistration.aarti_time_id == target_time,
+                AartiRegistration.slot_date == target_date,
+                AartiRegistration.devotee_id == registration.devotee_id,
+                AartiRegistration.status == RegistrationStatus.registered,
+                AartiRegistration.id != registration.id,
+            )
         )
         if duplicate is not None:
-            raise HTTPException(status_code=409, detail="slot_full")
+            raise HTTPException(status_code=409, detail="duplicate_registration")
         registration.aarti_time_id = target_time
         registration.slot_date = target_date
     if data.family_members is not None:

@@ -16,6 +16,7 @@ from fastapi import WebSocket
 class RealtimeHub:
     def __init__(self) -> None:
         self._clients: dict[int, set[WebSocket]] = {}
+        self._public: set[WebSocket] = set()
         self._loop: asyncio.AbstractEventLoop | None = None
 
     def bind_loop(self, loop: asyncio.AbstractEventLoop) -> None:
@@ -26,6 +27,15 @@ class RealtimeHub:
         self._clients.setdefault(user_id, set()).add(websocket)
         self._loop = asyncio.get_running_loop()
 
+    async def connect_public(self, websocket: WebSocket) -> None:
+        """Anonymous devotee clients receive availability broadcasts."""
+        await websocket.accept()
+        self._public.add(websocket)
+        self._loop = asyncio.get_running_loop()
+
+    def disconnect_public(self, websocket: WebSocket) -> None:
+        self._public.discard(websocket)
+
     def disconnect(self, websocket: WebSocket, user_id: int) -> None:
         sockets = self._clients.get(user_id)
         if sockets:
@@ -35,7 +45,7 @@ class RealtimeHub:
 
     @property
     def connection_count(self) -> int:
-        return sum(len(s) for s in self._clients.values())
+        return sum(len(s) for s in self._clients.values()) + len(self._public)
 
     def publish(self, event_type: str, payload: dict | None = None) -> None:
         """Broadcast to every connected management client (sync-safe)."""
@@ -63,6 +73,14 @@ class RealtimeHub:
                     stale.append((user_id, socket))
         for user_id, socket in stale:
             self.disconnect(socket, user_id)
+        stale_public: list[WebSocket] = []
+        for socket in list(self._public):
+            try:
+                await socket.send_text(text)
+            except Exception:
+                stale_public.append(socket)
+        for socket in stale_public:
+            self.disconnect_public(socket)
 
 
 hub = RealtimeHub()

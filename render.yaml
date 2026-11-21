@@ -31,11 +31,17 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: BOOTSTRAP_ADMIN_USERNAME
-        value: admin
+        value: admin.sshree
       - key: BOOTSTRAP_ADMIN_PASSWORD
         sync: false
       - key: BOOTSTRAP_ADMIN_NAME
-        value: व्यवस्थापक / Administrator
+        value: प्रशासक / Administrator
+      - key: BOOTSTRAP_STAFF_USERNAME
+        value: staff.swami
+      - key: BOOTSTRAP_STAFF_PASSWORD
+        sync: false
+      - key: BOOTSTRAP_STAFF_NAME
+        value: सेवा कर्मचारी / Staff
       - key: SESSION_TTL_HOURS
         value: "12"
       - key: SEED_DEMO_DATA

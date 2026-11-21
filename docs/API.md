@@ -54,14 +54,21 @@ Conflict codes: `slot_full`, `duplicate_booking`, `duplicate_registration`,
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| POST | `/api/v1/management/login` | username + password → token, user, expiry |
+| POST | `/api/v1/management/login` | login ID + password → token, user (role, `must_change_password`), expiry |
 | POST | `/api/v1/management/logout` | revoke current session |
-| GET | `/api/v1/management/me` | current user |
-| POST | `/api/v1/management/change-password` | rotate own password (revokes sessions) |
-| GET/POST | `/api/v1/management/users` | list/create management users (admin) |
-| PATCH | `/api/v1/management/users/{id}` | role, name, active flag, password (admin) |
+| GET | `/api/v1/management/me` | current user (allowed while a password change is pending) |
+| POST | `/api/v1/management/change-password` | set a new password; keeps the current session, revokes the rest |
+| GET | `/api/v1/management/users?include_archived=` | list staff accounts (admin) |
+| POST | `/api/v1/management/users` | create staff: `{full_name, username?, password?}` → `{user, temporary_password}` (admin) |
+| POST | `/api/v1/management/users/{id}/reset-password` | new temporary password, forces change, revokes sessions (admin) |
+| PATCH | `/api/v1/management/users/{id}` | name, login ID, active/archived (admin) |
+| DELETE | `/api/v1/management/users/{id}` | archive staff account (admin) |
 
-Send `Authorization: Bearer <token>`.
+Send `Authorization: Bearer <token>`. Roles are exactly `admin` and
+`management`; staff accounts cannot be promoted and the admin account cannot be
+deactivated, archived or have its password reset by anyone else. A pending
+first-login change blocks every other management endpoint with
+`403 password_change_required`.
 
 ## Management data
 

@@ -42,6 +42,13 @@ transactions and business rules; serializers only shape output.
   (availability counts, event details, a devotee's own registration after the
   reference **and** registered mobile match).
 - `/api/v1/management/*` and `/api/v1/reports/*` require a management session.
+- Exactly three user types exist: `admin`, `management` (staff) and public
+  devotees (no account). There is no super-admin, operator, auditor or viewer
+  role; `require_admin` guards account, audit, settings-write and event-lifecycle
+  endpoints, while management keeps the seva work.
+- A newly created or reset account carries `must_change_password`; every
+  management endpoint except `/me` and `/change-password` answers
+  `403 password_change_required` until the temporary password is replaced.
 - Management sessions are opaque random tokens; only a SHA-256 digest is stored.
   The web client keeps the token in `localStorage` and sends
   `Authorization: Bearer`; an HttpOnly cookie is also set for same-origin use.
@@ -90,3 +97,9 @@ never translated. Dates/numbers are localized for display only.
 React Navigation native stack: Home, Pahare, Parayan, Aarti, Lookup, Management
 login and Management summary. Same API, same dictionaries, same validation
 rules. `EXPO_PUBLIC_API_URL` configures the API origin.
+
+The management summary reuses a stored session (SecureStore on device), opens a
+WebSocket to `/api/v1/ws/management` with automatic reconnect and debounced
+refresh, and shows the live connection state — so counts update while the screen
+is open, exactly like the web dashboard. The same app also builds for web
+(`npm run web`), which is how it was verified without an emulator.

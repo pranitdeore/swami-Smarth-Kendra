@@ -21,6 +21,8 @@ from ..models import (
 )
 from ..schemas import (
     AartiConfirmation,
+    AartiCalendarOut,
+    AartiDayOut,
     AartiRegistrationCreate,
     BookingConfirmation,
     ParayanConfirmation,
@@ -30,6 +32,8 @@ from ..schemas import (
 )
 from ..serializers import aarti_out, booking_out, event_detail, parayan_out
 from ..services import (
+    aarti_calendar,
+    aarti_day,
     aarti_slots,
     create_aarti_registration,
     create_pahare_booking,
@@ -113,7 +117,33 @@ def public_aarti_slots(
     slot_date: date = Query(alias="date"),
     db: Session = Depends(get_db),
 ):
-    return [slot for slot in aarti_slots(db, event_id, slot_date) if not slot["booked"]]
+    return [slot for slot in aarti_slots(db, event_id, slot_date) if slot["available"] > 0]
+
+
+@router.get("/aarti/calendar", response_model=AartiCalendarOut)
+def public_aarti_calendar(
+    event_id: int,
+    year: int | None = None,
+    month: int | None = None,
+    db: Session = Depends(get_db),
+):
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="event_not_found")
+    today = date.today()
+    return aarti_calendar(db, event, year or today.year, month or today.month)
+
+
+@router.get("/aarti/day", response_model=AartiDayOut)
+def public_aarti_day(
+    event_id: int,
+    slot_date: date = Query(alias="date"),
+    db: Session = Depends(get_db),
+):
+    event = db.get(Event, event_id)
+    if event is None:
+        raise HTTPException(status_code=404, detail="event_not_found")
+    return aarti_day(db, event, slot_date)
 
 
 @router.post("/pahare/bookings", response_model=BookingConfirmation, status_code=201)

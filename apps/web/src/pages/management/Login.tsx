@@ -7,7 +7,7 @@ import { Alert, Button, Field, TextInput } from "../../components/ui";
 
 export function ManagementLoginPage() {
   const { t, errorText } = useI18n();
-  const { status, login } = useAuth();
+  const { status, user, login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState("");
@@ -16,7 +16,7 @@ export function ManagementLoginPage() {
   const [submitting, setSubmitting] = useState(false);
 
   if (status === "authenticated") {
-    return <Navigate to="/management" replace />;
+    return <Navigate to={user?.must_change_password ? "/management/change-password" : "/management"} replace />;
   }
 
   const submit = async (event: React.FormEvent) => {
@@ -24,7 +24,13 @@ export function ManagementLoginPage() {
     setSubmitting(true);
     setError(null);
     try {
-      await login(username.trim(), password);
+      const signedIn = await login(username.trim(), password);
+      // Admin and management use the same login; the role decides the workspace
+      // and a pending first-login password must be set before anything else.
+      if (signedIn.must_change_password) {
+        navigate("/management/change-password", { replace: true });
+        return;
+      }
       const target = (location.state as { from?: string } | null)?.from ?? "/management";
       navigate(target, { replace: true });
     } catch (err) {

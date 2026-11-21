@@ -191,6 +191,7 @@ def event_detail(db: Session, event: Event) -> dict:
             "aarti_time": t.aarti_time,
             "label_mr": t.label_mr,
             "label_en": t.label_en,
+            "capacity": t.capacity,
             "is_active": t.is_active,
         }
         for t in sorted(event.aarti_times, key=lambda x: x.aarti_time)

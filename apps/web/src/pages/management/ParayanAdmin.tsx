@@ -216,7 +216,7 @@ export function ParayanAdminPage() {
       {rows && rows.items.length > 0 ? (
         <Card>
           <div className="table-wrap">
-            <table className="table">
+            <table className="table table--cards">
               <thead>
                 <tr>
                   <th>{t("common.reference")}</th>
@@ -231,22 +231,22 @@ export function ParayanAdminPage() {
               <tbody>
                 {rows.items.map((row) => (
                   <tr key={row.id}>
-                    <td style={{ fontFamily: "var(--font-mono)" }}>{row.reference}</td>
-                    <td>
+                    <td data-label={t("common.reference")} style={{ fontFamily: "var(--font-mono)" }}>{row.reference}</td>
+                    <td data-label={t("common.name")}>
                       <strong>{row.devotee?.full_name_mr}</strong>
                       <div className="tiny muted">
                         {digits(row.devotee?.mobile ?? "")} · {row.devotee?.village}
                       </div>
                     </td>
-                    <td>{lang === "mr" ? row.parayan_type?.name_mr : row.parayan_type?.name_en}</td>
-                    <td className="nowrap">{date(row.registration_date)}</td>
-                    <td>
+                    <td data-label={t("parayan.selectType")}>{lang === "mr" ? row.parayan_type?.name_mr : row.parayan_type?.name_en}</td>
+                    <td data-label={t("parayan.registrationDate")} className="nowrap">{date(row.registration_date)}</td>
+                    <td data-label={t("common.attendance")}>
                       <StatusBadge status={row.attendance} />
                     </td>
-                    <td>
+                    <td data-label={t("common.status")}>
                       <StatusBadge status={row.status} />
                     </td>
-                    <td>
+                    <td className="cell-actions">
                       <div className="cell-actions">
                         {row.status === "registered" ? (
                           <>

@@ -26,8 +26,10 @@ class ManagementUserOut(ORMModel):
     id: int
     username: str
     full_name: str
-    role: str
+    role: Literal["admin", "management"]
     is_active: bool
+    is_archived: bool = False
+    must_change_password: bool = False
     last_login_at: datetime | None = None
 
 
@@ -42,11 +44,30 @@ class PasswordChange(BaseModel):
     new_password: str = Field(min_length=8, max_length=200)
 
 
-class ManagementUserCreate(BaseModel):
-    username: str = Field(min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$")
+class StaffCreate(BaseModel):
+    """Admin creates a management (staff) account. The role is fixed."""
+
     full_name: str = Field(min_length=2, max_length=160)
-    password: str = Field(min_length=8, max_length=200)
-    role: Literal["admin", "manager"] = "manager"
+    username: str | None = Field(
+        default=None, min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+    password: str | None = Field(default=None, min_length=8, max_length=200)
+
+
+class StaffUpdate(BaseModel):
+    full_name: str | None = Field(default=None, min_length=2, max_length=160)
+    username: str | None = Field(
+        default=None, min_length=3, max_length=64, pattern=r"^[a-zA-Z0-9_.-]+$"
+    )
+    is_active: bool | None = None
+    is_archived: bool | None = None
+
+
+class StaffAccountCreated(BaseModel):
+    """Temporary password is returned exactly once and never stored in clear."""
+
+    user: ManagementUserOut
+    temporary_password: str
 
 
 # --------------------------------------------------------------------- devotees
@@ -158,6 +179,7 @@ class AartiTimeBase(BaseModel):
     aarti_time: str = Field(pattern=r"^([01]\d|2[0-3]):[0-5]\d$")
     label_mr: str = "आरती"
     label_en: str = "Aarti"
+    capacity: int = Field(default=1, ge=1, le=100)
     is_active: bool = True
 
     @field_validator("aarti_time")
@@ -172,6 +194,7 @@ class AartiTimeOut(ORMModel):
     aarti_time: time
     label_mr: str
     label_en: str
+    capacity: int = 1
     is_active: bool
 
 
@@ -458,7 +481,53 @@ class AartiSlotOut(BaseModel):
     label_mr: str
     label_en: str
     is_active: bool
+    capacity: int = 1
     booked: bool
+    booked_count: int = 0
+    available: int = 0
+    status: Literal["available", "partial", "full"] = "available"
+    devotee_names: list[str] = []
+    registration_ids: list[int] = []
+
+
+class AartiCalendarDayOut(BaseModel):
+    day: date
+    is_open: bool
+    capacity: int
+    booked: int
+    status: Literal["available", "partial", "full", "closed"]
+
+
+class AartiCalendarOut(BaseModel):
+    event_id: int
+    year: int
+    month: int
+    event_start: date
+    event_end: date
+    days: list[AartiCalendarDayOut]
+
+
+class AartiDayOut(BaseModel):
+    event_id: int
+    day: date
+    is_open: bool
+    note: str | None = None
+    capacity: int
+    booked: int
+    status: Literal["available", "partial", "full", "closed"]
+    slots: list[AartiSlotOut]
+
+
+class AartiTimeUpdate(BaseModel):
+    label_mr: str | None = Field(default=None, min_length=1, max_length=80)
+    label_en: str | None = Field(default=None, min_length=1, max_length=80)
+    capacity: int | None = Field(default=None, ge=1, le=100)
+    is_active: bool | None = None
+
+
+class AartiDayUpdate(BaseModel):
+    is_open: bool
+    note: str | None = Field(default=None, max_length=300)
 
 
 class AartiConfirmation(BaseModel):
@@ -476,7 +545,7 @@ class DashboardOut(BaseModel):
     devotees: int
     archived_devotees: int
     active_events: int
-    upcoming_events: list[EventOut]
+    upcoming_events: list[EventDetailOut]
     pahare_registrations: int
     pahare_available_slots: int
     parayan_registrations: int

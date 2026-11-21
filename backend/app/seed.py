@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 from .config import settings
 from .models import (
     AartiRegistration,
+    AppSetting,
     AartiTime,
     Devotee,
     Event,
@@ -31,39 +32,109 @@ from .security import hash_password
 logger = logging.getLogger("swami_seva.seed")
 
 
-def bootstrap_admin(db: Session) -> None:
+INITIAL_ACCOUNTS_MARKER = "initial_accounts_seeded"
+
+
+def _initial_account(db: Session, username: str, full_name: str, password: str, role: str) -> "ManagementUser":
     from .models import ManagementUser
 
-    count = db.scalar(select(func.count()).select_from(ManagementUser)) or 0
-    if count:
-        return
-    password = settings.bootstrap_admin_password
-    if not password:
-        if settings.is_production:
-            logger.error(
-                "No management user exists and BOOTSTRAP_ADMIN_PASSWORD is not set. "
-                "Management login is disabled until it is configured."
-            )
-            return
-        password = "swami@2026"
-        logger.warning(
-            "Development bootstrap admin created with the documented demo password. "
-            "Set BOOTSTRAP_ADMIN_PASSWORD before deploying."
-        )
-    try:
-        hashed = hash_password(password)
-    except ValueError:
-        logger.error("BOOTSTRAP_ADMIN_PASSWORD must be at least 8 characters; admin not created.")
-        return
-    admin = ManagementUser(
-        username=settings.bootstrap_admin_username.strip().lower() or "admin",
-        full_name=settings.bootstrap_admin_name,
-        password_hash=hashed,
-        role="admin",
+    user = ManagementUser(
+        username=username,
+        full_name=full_name,
+        password_hash=hash_password(password),
+        role=role,
+        # The issued credential is single-use: only the hash is stored and the
+        # owner must set a new password at first login.
+        must_change_password=True,
     )
-    db.add(admin)
+    db.add(user)
+    db.flush()
+    return user
+
+
+def ensure_initial_accounts(db: Session) -> None:
+    """Create the two initial accounts exactly once.
+
+    * ``admin.sshree``  — role admin (full control)
+    * ``staff.swami``   — role management (staff operations)
+
+    A marker row in ``app_settings`` records that initialisation already ran, so
+    restarts never recreate or reset an account. Existing accounts — including
+    their passwords, active state and archived state — are left untouched, and
+    accounts deleted later are not resurrected.
+    """
+    from .models import ManagementUser
+
+    marker = db.get(AppSetting, INITIAL_ACCOUNTS_MARKER)
+    if marker is not None and marker.value == "true":
+        return
+
+    created: list[str] = []
+    failed = False
+
+    # 1. ADMIN -----------------------------------------------------------------
+    admin_exists = db.scalar(
+        select(ManagementUser).where(ManagementUser.role == "admin")
+    )
+    if admin_exists is None:
+        try:
+            admin = _initial_account(
+                db,
+                (settings.bootstrap_admin_username.strip().lower() or "admin.sshree"),
+                settings.bootstrap_admin_name,
+                settings.bootstrap_admin_password,
+                "admin",
+            )
+        except ValueError:
+            logger.error(
+                "BOOTSTRAP_ADMIN_PASSWORD must be at least 8 characters; admin not created."
+            )
+            failed = True
+        else:
+            created.append(admin.username)
+
+    # 2. MANAGEMENT / STAFF ----------------------------------------------------
+    staff_username = settings.bootstrap_staff_username.strip().lower() or "staff.swami"
+    staff_exists = db.scalar(
+        select(ManagementUser).where(func.lower(ManagementUser.username) == staff_username)
+    )
+    if staff_exists is None:
+        try:
+            staff = _initial_account(
+                db,
+                staff_username,
+                settings.bootstrap_staff_name,
+                settings.bootstrap_staff_password,
+                "management",
+            )
+        except ValueError:
+            logger.error(
+                "BOOTSTRAP_STAFF_PASSWORD must be at least 8 characters; staff account not created."
+            )
+            failed = True
+        else:
+            created.append(staff.username)
+
     db.commit()
-    logger.info("Bootstrap management user '%s' created.", admin.username)
+
+    if failed:
+        # Leave the marker unset so a corrected configuration can complete the
+        # setup on the next start; existing accounts are still never duplicated.
+        return
+
+    if marker is None:
+        db.add(AppSetting(key=INITIAL_ACCOUNTS_MARKER, value="true"))
+    else:
+        marker.value = "true"
+    db.commit()
+
+    for username in created:
+        logger.info(
+            "Initial account '%s' created; password change required at first login.",
+            username,
+        )
+    if not created:
+        logger.info("Initial accounts already present; credentials left unchanged.")
 
 
 def seed_demo(db: Session) -> None:

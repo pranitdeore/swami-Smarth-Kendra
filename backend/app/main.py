@@ -21,7 +21,7 @@ from .db import Base, SessionLocal, engine
 from .deps import _session_user
 from .realtime import hub
 from .routers import aarti, auth, devotees, events, management, pahare, parayan, public, reports
-from .seed import bootstrap_admin, seed_demo
+from .seed import ensure_initial_accounts, seed_demo
 
 logging.basicConfig(
     level=logging.INFO if not settings.is_production else logging.WARNING,
@@ -38,7 +38,7 @@ async def lifespan(app: FastAPI):
         Base.metadata.create_all(bind=engine)
         logger.info("Database schema ensured (create_all) for env=%s", settings.env)
     with SessionLocal() as db:
-        bootstrap_admin(db)
+        ensure_initial_accounts(db)
         seed_demo(db)
     logger.info("SwamiSeva API started env=%s", settings.env)
     yield
@@ -161,6 +161,24 @@ def root():
         "docs": "/api/docs",
         "health": "/api/v1/health",
     }
+
+
+@app.websocket("/api/v1/ws/public")
+async def public_socket(websocket: WebSocket):
+    """Read-only availability updates for the no-login devotee app."""
+    await hub.connect_public(websocket)
+    try:
+        await websocket.send_text('{"type":"connected","payload":{"channel":"public"}}')
+        while True:
+            incoming = await websocket.receive_text()
+            if incoming == "ping":
+                await websocket.send_text('{"type":"pong"}')
+    except WebSocketDisconnect:
+        pass
+    except Exception:  # pragma: no cover - network churn
+        pass
+    finally:
+        hub.disconnect_public(websocket)
 
 
 @app.websocket("/api/v1/ws/management")

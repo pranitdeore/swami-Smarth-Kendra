@@ -352,7 +352,7 @@ export function PahareAdminPage() {
           ) : null}
           {bookings && bookings.items.length > 0 ? (
             <div className="table-wrap">
-              <table className="table">
+              <table className="table table--cards">
                 <thead>
                   <tr>
                     <th>{t("common.reference")}</th>
@@ -367,29 +367,29 @@ export function PahareAdminPage() {
                 <tbody>
                   {bookings.items.map((booking) => (
                     <tr key={booking.id}>
-                      <td className="nowrap" style={{ fontFamily: "var(--font-mono)" }}>
+                      <td data-label={t("common.reference")} className="nowrap" style={{ fontFamily: "var(--font-mono)" }}>
                         {booking.reference}
                       </td>
-                      <td>
+                      <td data-label={t("common.name")}>
                         <strong>{booking.devotee?.full_name_mr}</strong>
                         <div className="tiny muted">
                           {digits(booking.devotee?.mobile ?? "")} · {booking.devotee?.village}
                         </div>
                       </td>
-                      <td className="nowrap">
+                      <td data-label={`${t("common.date")} / ${t("common.time")}`} className="nowrap">
                         {date(booking.slot?.slot_date)}
                         <div className="tiny muted">
                           {digits(time(booking.slot?.start_time))} – {digits(time(booking.slot?.end_time))}
                         </div>
                       </td>
-                      <td>{digits(String(booking.family_members))}</td>
-                      <td>
+                      <td data-label={t("common.familyMembers")}>{digits(String(booking.family_members))}</td>
+                      <td data-label={t("common.status")}>
                         <StatusBadge status={booking.status} />
                       </td>
-                      <td>
+                      <td data-label={t("common.attendance")}>
                         <StatusBadge status={booking.attendance} />
                       </td>
-                      <td>
+                      <td className="cell-actions">
                         <div className="cell-actions">
                           {booking.status === "registered" ? (
                             <>

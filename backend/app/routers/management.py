@@ -7,7 +7,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..db import get_db
-from ..deps import audit, current_user
+from ..deps import audit, current_user, require_admin
 from ..models import AppSetting, AuditLog, ManagementUser, Notification
 from ..schemas import AuditLogOut, DashboardOut, NotificationOut
 from ..serializers import event_detail
@@ -31,7 +31,7 @@ def list_audit(
     page: int = Query(1, ge=1),
     page_size: int = Query(50, ge=1, le=200),
     db: Session = Depends(get_db),
-    _: ManagementUser = Depends(current_user),
+    _: ManagementUser = Depends(require_admin),
 ):
     stmt = select(AuditLog)
     if action:
@@ -95,7 +95,7 @@ def get_settings(db: Session = Depends(get_db), _: ManagementUser = Depends(curr
 def update_settings(
     payload: dict,
     db: Session = Depends(get_db),
-    user: ManagementUser = Depends(current_user),
+    user: ManagementUser = Depends(require_admin),
 ):
     allowed = {"center_name_mr", "center_name_en", "contact_phone", "contact_address"}
     for key, value in payload.items():

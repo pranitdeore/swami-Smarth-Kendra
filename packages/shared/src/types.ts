@@ -36,6 +36,7 @@ export interface AartiTime {
   aarti_time: string;
   label_mr: string;
   label_en: string;
+  capacity: number;
   is_active: boolean;
 }
 
@@ -157,6 +158,8 @@ export interface AartiRegistration {
   aarti_time: AartiTime | null;
 }
 
+export type AartiDayStatus = "available" | "partial" | "full" | "closed";
+
 export interface AartiSlot {
   aarti_time_id: number;
   slot_date: DateString;
@@ -164,7 +167,41 @@ export interface AartiSlot {
   label_mr: string;
   label_en: string;
   is_active: boolean;
+  capacity: number;
   booked: boolean;
+  booked_count: number;
+  available: number;
+  status: Exclude<AartiDayStatus, "closed">;
+  devotee_names: string[];
+  registration_ids: number[];
+}
+
+export interface AartiCalendarDay {
+  day: DateString;
+  is_open: boolean;
+  capacity: number;
+  booked: number;
+  status: AartiDayStatus;
+}
+
+export interface AartiCalendar {
+  event_id: number;
+  year: number;
+  month: number;
+  event_start: DateString;
+  event_end: DateString;
+  days: AartiCalendarDay[];
+}
+
+export interface AartiDay {
+  event_id: number;
+  day: DateString;
+  is_open: boolean;
+  note: string | null;
+  capacity: number;
+  booked: number;
+  status: AartiDayStatus;
+  slots: AartiSlot[];
 }
 
 export interface BookingConfirmation {
@@ -223,13 +260,23 @@ export interface DashboardData {
   }[];
 }
 
+/** Exactly two login roles: the admin and management staff. Devotees never log in. */
+export type ManagementRole = "admin" | "management";
+
 export interface ManagementUser {
   id: number;
   username: string;
   full_name: string;
-  role: "admin" | "manager";
+  role: ManagementRole;
   is_active: boolean;
+  is_archived: boolean;
+  must_change_password: boolean;
   last_login_at: string | null;
+}
+
+export interface StaffAccountCreated {
+  user: ManagementUser;
+  temporary_password: string;
 }
 
 export interface AuditEntry {

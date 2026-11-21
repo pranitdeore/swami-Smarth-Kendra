@@ -8,7 +8,9 @@ import { AartiPage } from "./pages/Aarti";
 import { LookupPage } from "./pages/Lookup";
 import { NotFoundPage } from "./pages/NotFound";
 import { ManagementLoginPage } from "./pages/management/Login";
+import { ChangePasswordPage } from "./pages/management/ChangePassword";
 import { ManagementLayout } from "./pages/management/ManagementLayout";
+import { AccountsPage } from "./pages/management/Accounts";
 import { DashboardPage } from "./pages/management/Dashboard";
 import { DevoteesPage } from "./pages/management/Devotees";
 import { EventsAdminPage } from "./pages/management/EventsAdmin";
@@ -33,6 +35,7 @@ export function App() {
       </Route>
 
       <Route path="/management/login" element={<ManagementLoginPage />} />
+      <Route path="/management/change-password" element={<ChangePasswordPage />} />
       <Route path="/management" element={<ManagementLayout />}>
         <Route index element={<DashboardPage />} />
         <Route path="devotees" element={<DevoteesPage />} />
@@ -41,6 +44,7 @@ export function App() {
         <Route path="parayan" element={<ParayanAdminPage />} />
         <Route path="aarti" element={<AartiAdminPage />} />
         <Route path="reports" element={<ReportsPage />} />
+        <Route path="accounts" element={<AccountsPage />} />
         <Route path="audit" element={<AuditPage />} />
         <Route path="settings" element={<SettingsPage />} />
       </Route>

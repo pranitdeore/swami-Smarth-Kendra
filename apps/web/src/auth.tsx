@@ -6,7 +6,7 @@ import { api, getToken, setToken } from "./api";
 type AuthState = {
   user: ManagementUser | null;
   status: "loading" | "anonymous" | "authenticated";
-  login: (username: string, password: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<ManagementUser>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
 };
@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setToken(response.token);
     setUser(response.user);
     setStatus("authenticated");
+    return response.user;
   }, []);
 
   const logout = useCallback(async () => {

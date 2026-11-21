@@ -1,31 +1,70 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import type { AartiConfirmation, AartiSlot } from "@shared/types";
-import { ApiError, api } from "../api";
+import type { AartiCalendar, AartiConfirmation, AartiDay } from "@shared/types";
+import { ApiError, api, publicWsUrl } from "../api";
 import { useI18n } from "../i18n";
-import { Alert, Button, EmptyState, LoadingBlock, Stepper } from "../components/ui";
+import { Alert, Button, LoadingBlock, Select, StatusBadge, Stepper } from "../components/ui";
+import { AartiCalendar as Calendar } from "../components/AartiCalendar";
 import { PersonFields } from "../components/PersonFields";
 import { usePublicInfo } from "../lib/hooks";
 import { emptyPerson, personPayload, validatePerson, type PersonValues } from "../lib/validation";
 
-function dateRange(start: string, end: string): string[] {
-  const out: string[] = [];
-  const cursor = new Date(`${start}T00:00:00`);
-  const last = new Date(`${end}T00:00:00`);
-  while (cursor <= last && out.length < 60) {
-    const iso = cursor.toISOString().slice(0, 10);
-    out.push(iso);
-    cursor.setDate(cursor.getDate() + 1);
-  }
-  return out;
+/** Re-render whenever management changes an Aarti booking (no login needed). */
+function usePublicRevisions(): number {
+  const [revision, setRevision] = useState(0);
+  useEffect(() => {
+    let stopped = false;
+    let socket: WebSocket | null = null;
+    let retry: number | undefined;
+    let attempts = 0;
+    const connect = () => {
+      if (stopped) return;
+      socket = new WebSocket(publicWsUrl());
+      socket.onopen = () => {
+        attempts = 0;
+      };
+      socket.onmessage = (event) => {
+        try {
+          const message = JSON.parse(event.data) as { type?: string };
+          if (message.type && message.type !== "pong" && message.type !== "connected") {
+            setRevision((value) => value + 1);
+          }
+        } catch {
+          /* ignore malformed frames */
+        }
+      };
+      socket.onclose = () => {
+        if (stopped) return;
+        retry = window.setTimeout(connect, Math.min(15000, 1000 * 2 ** attempts));
+        attempts += 1;
+      };
+      socket.onerror = () => socket?.close();
+    };
+    connect();
+    const onVisible = () => document.visibilityState === "visible" && setRevision((value) => value + 1);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      if (retry) window.clearTimeout(retry);
+      document.removeEventListener("visibilitychange", onVisible);
+      socket?.close();
+    };
+  }, []);
+  return revision;
 }
 
 export function AartiPage() {
-  const { t, lang, date, time, digits, errorText } = useI18n();
+  const { t, lang, time, digits, errorText } = useI18n();
   const { events, loading } = usePublicInfo();
+  const revision = usePublicRevisions();
+
   const [eventId, setEventId] = useState<number | null>(null);
+  const [year, setYear] = useState(() => new Date().getFullYear());
+  const [month, setMonth] = useState(() => new Date().getMonth() + 1);
+  const [calendar, setCalendar] = useState<AartiCalendar | null>(null);
   const [selectedDate, setSelectedDate] = useState("");
-  const [slots, setSlots] = useState<AartiSlot[]>([]);
+  const [day, setDay] = useState<AartiDay | null>(null);
+  const [dayLoading, setDayLoading] = useState(false);
   const [timeId, setTimeId] = useState<number | null>(null);
   const [persons, setPersons] = useState<PersonValues>(emptyPerson);
   const [errors, setErrors] = useState<Partial<Record<keyof PersonValues, never>>>({});
@@ -33,40 +72,77 @@ export function AartiPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<AartiConfirmation | null>(null);
+  const [refresh, setRefresh] = useState(0);
 
   const event = useMemo(() => events.find((item) => item.id === eventId) ?? null, [events, eventId]);
-  const dates = useMemo(
-    () => (event ? dateRange(event.start_date, event.end_date) : []),
-    [event],
-  );
 
   useEffect(() => {
-    if (!eventId && events.length > 0) setEventId(events[0].id);
+    if (!eventId && events.length > 0) {
+      setEventId(events[0].id);
+    }
   }, [events, eventId]);
 
   useEffect(() => {
-    if (event && !selectedDate) setSelectedDate(event.start_date);
+    if (!event) return;
+    const today = new Date().toISOString().slice(0, 10);
+    if (!selectedDate) {
+      setSelectedDate(today < event.start_date ? event.start_date : today > event.end_date ? event.end_date : today);
+    }
   }, [event, selectedDate]);
+
+  useEffect(() => {
+    if (!event) return;
+    const start = new Date(`${event.start_date}T00:00:00`);
+    const current = new Date(Date.UTC(year, month - 1, 1));
+    if (current < new Date(Date.UTC(start.getFullYear(), start.getMonth(), 1))) {
+      setYear(start.getFullYear());
+      setMonth(start.getMonth() + 1);
+    }
+  }, [event, year, month]);
+
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    api<AartiCalendar>(`/api/v1/public/aarti/calendar?event_id=${eventId}&year=${year}&month=${month}`, {
+      auth: false,
+    })
+      .then((data) => alive && setCalendar(data))
+      .catch(() => alive && setCalendar(null));
+    return () => {
+      alive = false;
+    };
+  }, [eventId, year, month, refresh, revision]);
 
   useEffect(() => {
     if (!eventId || !selectedDate) return;
     let alive = true;
-    setSlots([]);
+    setDayLoading(true);
     setTimeId(null);
-    api<AartiSlot[]>(`/api/v1/public/aarti/slots?event_id=${eventId}&date=${selectedDate}`, { auth: false })
-      .then((rows) => alive && setSlots(rows))
-      .catch(() => alive && setSlots([]));
+    api<AartiDay>(`/api/v1/public/aarti/day?event_id=${eventId}&date=${selectedDate}`, { auth: false })
+      .then((data) => alive && setDay(data))
+      .catch(() => alive && setDay(null))
+      .finally(() => alive && setDayLoading(false));
     return () => {
       alive = false;
     };
-  }, [eventId, selectedDate]);
+  }, [eventId, selectedDate, refresh, revision]);
 
   const changePerson = (key: keyof PersonValues, value: string) => {
     setPersons((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined as never }));
   };
 
-  const selectedSlot = slots.find((slot) => slot.aarti_time_id === timeId) ?? null;
+  const selectedSlot = day?.slots.find((slot) => slot.aarti_time_id === timeId) ?? null;
+
+  const displayDate = selectedDate
+    ? new Intl.DateTimeFormat(lang === "mr" ? "mr-IN" : "en-IN", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      }).format(new Date(`${selectedDate}T00:00:00Z`))
+    : "";
 
   const submit = async () => {
     if (!eventId || !timeId || !selectedDate) return;
@@ -87,14 +163,23 @@ export function AartiPage() {
       });
       setConfirmation(response);
       setStep(3);
+      setRefresh((value) => value + 1);
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "generic");
       if (err instanceof ApiError && err.status === 409) {
-        setSlots((prev) => prev.filter((slot) => slot.aarti_time_id !== timeId));
+        setRefresh((value) => value + 1);
       }
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const resetBooking = () => {
+    setConfirmation(null);
+    setPersons(emptyPerson);
+    setTimeId(null);
+    setStep(0);
+    setRefresh((value) => value + 1);
   };
 
   if (loading) {
@@ -112,17 +197,51 @@ export function AartiPage() {
           <h1>{t("aarti.title")}</h1>
           <p>{t("aarti.subtitle")}</p>
         </div>
-        <EmptyState icon="🪔" title={t("home.noEvents")} />
+        <Alert kind="info">{t("home.noEvents")}</Alert>
       </div>
     );
   }
 
+  const statusLabel = (status: "available" | "partial" | "full" | "closed") =>
+    t(
+      status === "closed"
+        ? "aarti.legendClosed"
+        : status === "full"
+          ? "aarti.legendFull"
+          : status === "partial"
+            ? "aarti.legendPartial"
+            : "aarti.legendAvailable",
+    );
+
   return (
-    <div className="container page">
+    <div className="container page" style={{ maxWidth: 920 }}>
       <div className="page-hero">
         <h1>{t("aarti.title")}</h1>
         <p>{t("aarti.subtitle")}</p>
       </div>
+
+      {events.length > 1 ? (
+        <div className="filter-bar" style={{ background: "transparent", padding: 0, border: 0 }}>
+          <div className="field" style={{ flex: 1 }}>
+            <span className="label">{t("common.event")}</span>
+            <Select
+              value={eventId ?? ""}
+              onChange={(changeEvent) => {
+                setEventId(Number(changeEvent.target.value));
+                setSelectedDate("");
+                setStep(0);
+              }}
+            >
+              {events.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {lang === "mr" ? item.name_mr : item.name_en}
+                </option>
+              ))}
+            </Select>
+          </div>
+        </div>
+      ) : null}
+
       <Stepper
         steps={[
           { key: "time", label: t("aarti.selectTime") },
@@ -133,56 +252,125 @@ export function AartiPage() {
         current={step}
       />
 
-      <div className="card">
+      <div className="stack">
         {step === 0 ? (
-          <div className="stack">
-            <div className="row-between">
-              <h2 className="card__title">{t("aarti.selectTime")}</h2>
-              <span className="badge badge--info">{lang === "mr" ? event?.name_mr : event?.name_en}</span>
-            </div>
-            <div className="date-grid">
-              {dates.map((day) => (
-                <button
-                  key={day}
-                  type="button"
-                  className={`date-pill ${selectedDate === day ? "is-selected" : ""}`.trim()}
-                  onClick={() => setSelectedDate(day)}
-                >
-                  <strong>{date(day).split(" ")[0]}</strong>
-                  <small>{date(day).split(" ").slice(1).join(" ")}</small>
-                </button>
-              ))}
-            </div>
-            <p className="small muted mb-0">{t("aarti.honorNote")}</p>
-            {slots.length === 0 ? <Alert kind="warning">{t("aarti.noSlots")}</Alert> : null}
-            <div className="grid grid-3">
-              {slots.map((slot) => (
-                <button
-                  key={slot.aarti_time_id}
-                  type="button"
-                  className={`slot ${timeId === slot.aarti_time_id ? "is-selected" : ""}`.trim()}
-                  onClick={() => setTimeId(slot.aarti_time_id)}
-                  aria-pressed={timeId === slot.aarti_time_id}
-                >
-                  <span className="slot__time">{digits(time(slot.aarti_time))}</span>
-                  <span className="slot__meta">
-                    {lang === "mr" ? slot.label_mr : slot.label_en} · {t("pahare.available")}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <>
+            <Calendar
+              year={year}
+              month={month}
+              days={calendar?.days ?? []}
+              selected={selectedDate}
+              onSelect={(value) => {
+                setSelectedDate(value);
+                setTimeId(null);
+                setError(null);
+              }}
+              onMonth={(nextYear, nextMonth) => {
+                setYear(nextYear);
+                setMonth(nextMonth);
+              }}
+            />
+
+            <section className="card">
+              <div className="aarti-day-head">
+                <div>
+                  <span className="tiny muted">{t("aarti.selectedDay")}</span>
+                  <h2>{displayDate || t("aarti.selectDate")}</h2>
+                </div>
+                {day ? <span className={`badge badge--${day.status === "closed" ? "neutral" : day.status === "full" ? "danger" : day.status === "partial" ? "warning" : "success"}`}>{statusLabel(day.status)}</span> : null}
+              </div>
+
+              {dayLoading ? <LoadingBlock /> : null}
+
+              {!dayLoading && day && !day.is_open ? (
+                <Alert kind="info">{t("aarti.closedDay")}</Alert>
+              ) : null}
+
+              {!dayLoading && day && day.is_open ? (
+                <>
+                  <p className="small muted">
+                    {t("aarti.dayTotals", { booked: digits(String(day.booked)), capacity: digits(String(day.capacity)) })}
+                  </p>
+                  <div className="aarti-slot-list">
+                    {day.slots.map((slot) => {
+                      const disabled = slot.available === 0;
+                      const isSelected = timeId === slot.aarti_time_id;
+                      return (
+                        <button
+                          key={slot.aarti_time_id}
+                          type="button"
+                          className={`aarti-slot ${disabled ? "aarti-slot--full" : ""} ${isSelected ? "is-selected" : ""}`.trim()}
+                          disabled={disabled}
+                          aria-pressed={isSelected}
+                          onClick={() => setTimeId(slot.aarti_time_id)}
+                        >
+                          <span className="aarti-slot__time">{digits(time(slot.aarti_time))}</span>
+                          <span className="aarti-slot__body">
+                            <span className="aarti-slot__label">{lang === "mr" ? slot.label_mr : slot.label_en}</span>
+                            {slot.devotee_names.length ? (
+                              <span className="aarti-slot__names">
+                                {t("aarti.bookedBy")}: {slot.devotee_names.join(", ")}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="aarti-slot__side">
+                            <span className={`badge badge--${slot.status === "full" ? "danger" : slot.status === "partial" ? "warning" : "success"}`}>
+                              {statusLabel(slot.status)}
+                            </span>
+                            {slot.available > 0 ? (
+                              <span className="aarti-slot__left">
+                                {t("aarti.slotLeft", { count: digits(String(slot.available)) })}
+                              </span>
+                            ) : null}
+                          </span>
+                          {isSelected ? <span className="aarti-slot__check">✓</span> : null}
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <p className="tiny muted mt-4 mb-0">{t("aarti.honorNote")}</p>
+                </>
+              ) : null}
+
+              <div className="row-between mt-6">
+                <span />
+                <Button disabled={!timeId} onClick={() => setStep(1)}>
+                  {t("common.next")} →
+                </Button>
+              </div>
+            </section>
+          </>
         ) : null}
 
         {step === 1 ? (
-          <div className="stack">
+          <section className="card stack">
             <h2 className="card__title">{t("form.stepName")}</h2>
+            <p className="small muted mb-0">
+              {displayDate} · {digits(time(selectedSlot?.aarti_time))}
+            </p>
             <PersonFields values={persons} errors={errors} onChange={changePerson} showFamily />
-          </div>
+            <div className="row-between mt-4">
+              <Button variant="ghost" onClick={() => setStep(0)}>
+                ← {t("common.previous")}
+              </Button>
+              <Button
+                onClick={() => {
+                  const found = validatePerson(persons);
+                  if (Object.keys(found).length) {
+                    setErrors(found as never);
+                    return;
+                  }
+                  setStep(2);
+                }}
+              >
+                {t("common.next")} →
+              </Button>
+            </div>
+          </section>
         ) : null}
 
         {step === 2 ? (
-          <div className="stack">
+          <section className="card stack">
             <h2 className="card__title">{t("form.reviewTitle")}</h2>
             <div className="review-grid">
               <div className="card card--cream card--tight">
@@ -213,7 +401,7 @@ export function AartiPage() {
                   </div>
                   <div className="detail-list__row">
                     <span>{t("common.date")}</span>
-                    <span>{date(selectedDate)}</span>
+                    <span>{displayDate}</span>
                   </div>
                   <div className="detail-list__row">
                     <span>{t("aarti.selectTime")}</span>
@@ -226,11 +414,19 @@ export function AartiPage() {
               </div>
             </div>
             {error ? <Alert kind="error">{errorText(error)}</Alert> : null}
-          </div>
+            <div className="row-between mt-2">
+              <Button variant="ghost" onClick={() => setStep(1)}>
+                ← {t("common.previous")}
+              </Button>
+              <Button onClick={submit} disabled={submitting}>
+                {submitting ? t("common.saving") : t("common.confirm")}
+              </Button>
+            </div>
+          </section>
         ) : null}
 
         {step === 3 && confirmation ? (
-          <div className="confirm-card">
+          <section className="confirm-card">
             <img
               className="confirm-logo"
               src="/assets/branding/swami-samarth-logo.webp"
@@ -245,7 +441,7 @@ export function AartiPage() {
             <div className="detail-list">
               <div className="detail-list__row">
                 <span>{t("common.date")}</span>
-                <span>{date(confirmation.registration.slot_date)}</span>
+                <span>{displayDate}</span>
               </div>
               <div className="detail-list__row">
                 <span>{t("aarti.selectTime")}</span>
@@ -260,54 +456,20 @@ export function AartiPage() {
                 <span>{t("form.fullNameMr")}</span>
                 <span>{confirmation.registration.devotee?.full_name_mr}</span>
               </div>
+              <div className="detail-list__row">
+                <span>{t("common.status")}</span>
+                <span><StatusBadge status={confirmation.registration.status} /></span>
+              </div>
             </div>
             <div className="confirm-actions">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setConfirmation(null);
-                  setPersons(emptyPerson);
-                  setTimeId(null);
-                  setStep(0);
-                }}
-              >
+              <Button variant="secondary" onClick={resetBooking}>
                 {t("form.another")}
               </Button>
               <Link to="/" className="btn btn-primary">
                 {t("form.goHome")}
               </Link>
             </div>
-          </div>
-        ) : null}
-
-        {step < 3 ? (
-          <div className="row-between mt-6">
-            <Button variant="ghost" onClick={() => setStep((value) => Math.max(0, value - 1))} disabled={step === 0}>
-              ← {t("common.previous")}
-            </Button>
-            {step === 0 ? (
-              <Button disabled={!timeId} onClick={() => setStep(1)}>
-                {t("common.next")} →
-              </Button>
-            ) : step === 1 ? (
-              <Button
-                onClick={() => {
-                  const found = validatePerson(persons);
-                  if (Object.keys(found).length) {
-                    setErrors(found as never);
-                    return;
-                  }
-                  setStep(2);
-                }}
-              >
-                {t("common.next")} →
-              </Button>
-            ) : (
-              <Button onClick={submit} disabled={submitting}>
-                {submitting ? t("common.saving") : t("common.confirm")}
-              </Button>
-            )}
-          </div>
+          </section>
         ) : null}
       </div>
     </div>

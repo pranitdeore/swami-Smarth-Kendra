@@ -8,7 +8,7 @@ cd backend
 .venv/bin/python -m pytest              # macOS/Linux
 ```
 
-33 tests, run against a throwaway SQLite database with the real FastAPI app and
+45 tests, run against a throwaway SQLite database with the real FastAPI app and
 lifespan (bootstrap admin + create_all). Files: `backend/tests/`.
 
 | Area | Tests |
@@ -22,6 +22,7 @@ lifespan (bootstrap admin + create_all). Files: `backend/tests/`.
 | Aarti | free slots, registration, one honor per time/date, lookup, modification |
 | Reports | auth required, CSV with Marathi content, XLSX (ZIP signature), PDF (`%PDF`), all report kinds, dashboard aggregates, audit entries, notifications, settings |
 | Security | password hashing (scrypt), session revocation, private lookup requires reference + mobile |
+| Roles | both initial accounts (`admin.sshree`, `staff.swami`) created once with forced first-login change, idempotent restart, no plaintext passwords; exactly `admin`/`management`; forced first-login password change; staff cannot reach accounts, audit, settings-write, event creation or admin reset; admin creates staff with a generated temporary password; reset revokes the old session; deactivate/archive blocks login; admin account is protected; public registration works with no token |
 
 `test_pahare.py::test_concurrent_bookings_never_overbook` is the regression test
 for overbooking under concurrency.
@@ -46,6 +47,19 @@ for overbooking under concurrency.
 ## Mobile checks
 
 - `npx tsc --noEmit` in `apps/mobile` — passes.
+- Android Hermes bundle: `npx expo export --platform android` — builds (852 modules).
+- Expo web export served on `http://127.0.0.1:8082` and driven in a browser
+  against the live API:
+  - Home: official logo, Marathi copy, demo event with 48 slots.
+  - Pahare flow: person → date → slot (Marathi digits, availability) → confirm
+    → reference `PSM-26-0003`.
+  - Management login (`admin`) → dashboard with real counts and the
+    "थेट जोडणी सक्रिय" live badge.
+  - A booking created through the API while the mobile dashboard was open moved
+    the counts automatically (devotees 13 → 14, bookings 7 → 8) — the App-level
+    WebSocket hook reconnected and refreshed without user action.
+  - Session reuse: opening the management screen with a stored token skips the
+    login form (web uses an in-memory token; native uses SecureStore).
 - An APK was **not** built in this environment: no Java/Android SDK and no Expo
   account credentials are available. See [ANDROID-BUILD.md](ANDROID-BUILD.md)
   for the exact EAS steps and what still needs device testing.

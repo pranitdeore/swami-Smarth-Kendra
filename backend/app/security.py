@@ -62,3 +62,15 @@ def token_digest(token: str) -> str:
 
 def constant_time_equals(a: str, b: str) -> bool:
     return hmac.compare_digest(a.encode("utf-8"), b.encode("utf-8"))
+
+_TEMP_ALPHABET = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+
+
+def generate_temporary_password(length: int = 10) -> str:
+    """Readable temporary password for a new/reset staff account.
+
+    Shown to the admin exactly once; only the scrypt hash is stored. The account
+    is forced to change it on first login.
+    """
+    body = "".join(secrets.choice(_TEMP_ALPHABET) for _ in range(length))
+    return f"Seva-{body}"

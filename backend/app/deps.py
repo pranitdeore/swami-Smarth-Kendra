@@ -40,7 +40,7 @@ def _session_user(db: Session, token: str) -> ManagementUser | None:
     return user
 
 
-def current_user(request: Request, db: Session = Depends(get_db)) -> ManagementUser:
+def _authenticated(request: Request, db: Session) -> ManagementUser:
     token = _extract_token(request)
     if not token:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="not_authenticated")
@@ -48,6 +48,25 @@ def current_user(request: Request, db: Session = Depends(get_db)) -> ManagementU
     if user is None:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="session_expired")
     return user
+
+
+def current_user(request: Request, db: Session = Depends(get_db)) -> ManagementUser:
+    """Authenticated user with a completed first-login password change."""
+    user = _authenticated(request, db)
+    if user.must_change_password:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="password_change_required"
+        )
+    return user
+
+
+def current_user_pending(request: Request, db: Session = Depends(get_db)) -> ManagementUser:
+    """Authenticated user, even if the first-login password change is pending.
+
+    Used only by /me and /change-password so the client can complete the forced
+    change; every other management endpoint requires ``current_user``.
+    """
+    return _authenticated(request, db)
 
 
 def optional_user(request: Request, db: Session = Depends(get_db)) -> ManagementUser | None:

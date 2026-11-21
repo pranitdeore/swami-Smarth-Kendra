@@ -18,7 +18,7 @@ def test_protected_endpoint_requires_login(client: TestClient):
 
 
 def test_login_rejects_wrong_password(client: TestClient):
-    response = client.post("/api/v1/management/login", json={"username": "admin", "password": "wrong-password"})
+    response = client.post("/api/v1/management/login", json={"username": "admin.sshree", "password": "wrong-password"})
     assert response.status_code == 401
     assert response.json()["detail"] == "invalid_credentials"
 
@@ -26,12 +26,15 @@ def test_login_rejects_wrong_password(client: TestClient):
 def test_login_and_me(client: TestClient, auth: dict):
     response = client.get("/api/v1/management/me", headers=auth)
     assert response.status_code == 200
-    assert response.json()["username"] == "admin"
+    assert response.json()["username"] == "admin.sshree"
     assert response.json()["role"] == "admin"
 
 
 def test_logout_invalidates_session(client: TestClient, auth: dict):
-    login = client.post("/api/v1/management/login", json={"username": "admin", "password": "TestAdmin@123"})
+    login = client.post(
+        "/api/v1/management/login",
+        json={"username": "admin.sshree", "password": "TestAdmin@456!"},
+    )
     token = login.json()["token"]
     headers = {"Authorization": f"Bearer {token}"}
     assert client.get("/api/v1/management/me", headers=headers).status_code == 200

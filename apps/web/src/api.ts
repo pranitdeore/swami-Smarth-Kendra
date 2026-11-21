@@ -92,6 +92,13 @@ export async function downloadReport(path: string, fallbackName: string): Promis
   setTimeout(() => URL.revokeObjectURL(url), 2000);
 }
 
+export function publicWsUrl(): string {
+  const base = API_BASE || window.location.origin;
+  const url = new URL("/api/v1/ws/public", base);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  return url.toString();
+}
+
 export function wsUrl(token: string | null): string {
   const base = API_BASE || window.location.origin;
   const url = new URL("/api/v1/ws/management", base);

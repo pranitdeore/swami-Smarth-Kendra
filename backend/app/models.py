@@ -76,8 +76,11 @@ class ManagementUser(Base, TimestampMixin):
     username: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     full_name: Mapped[str] = mapped_column(String(160), nullable=False)
     password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
-    role: Mapped[str] = mapped_column(String(20), default="manager", nullable=False)
+    # Exactly two login roles exist: "admin" and "management". Devotees never log in.
+    role: Mapped[str] = mapped_column(String(20), default="management", nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    is_archived: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    must_change_password: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     sessions: Mapped[list[ManagementSession]] = relationship(
@@ -296,6 +299,8 @@ class AartiTime(Base, TimestampMixin):
     aarti_time: Mapped[time] = mapped_column(Time, nullable=False)
     label_mr: Mapped[str] = mapped_column(String(80), default="आरती")
     label_en: Mapped[str] = mapped_column(String(80), default="Aarti")
+    # How many families may take this aarti on one date. 1 = exclusive honor.
+    capacity: Mapped[int] = mapped_column(Integer, default=1, nullable=False, server_default="1")
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     event: Mapped[Event] = relationship(back_populates="aarti_times")
@@ -304,6 +309,22 @@ class AartiTime(Base, TimestampMixin):
     )
 
     __table_args__ = (UniqueConstraint("event_id", "aarti_time", name="uq_aarti_time"),)
+
+
+class AartiDayConfig(Base, TimestampMixin):
+    """Per-date override: close Aarti booking or mark a special open day."""
+
+    __tablename__ = "aarti_day_configs"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    event_id: Mapped[int] = mapped_column(ForeignKey("events.id", ondelete="CASCADE"), nullable=False, index=True)
+    day: Mapped[date] = mapped_column(Date, nullable=False, index=True)
+    is_open: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+
+    event: Mapped[Event] = relationship()
+
+    __table_args__ = (UniqueConstraint("event_id", "day", name="uq_aarti_day"),)
 
 
 class AartiRegistration(Base, TimestampMixin):
@@ -339,14 +360,18 @@ class AartiRegistration(Base, TimestampMixin):
     event: Mapped[Event] = relationship()
 
     __table_args__ = (
+        # A devotee may hold only one active honor per time/date, while a slot
+        # itself can host several families when its capacity allows it.
         Index(
-            "uq_aarti_active_registration",
+            "uq_aarti_active_devotee",
             "aarti_time_id",
             "slot_date",
+            "devotee_id",
             unique=True,
             sqlite_where=text("status = 'registered'"),
             postgresql_where=text("status = 'registered'"),
         ),
+        Index("ix_aarti_time_date", "aarti_time_id", "slot_date"),
     )
 
 
@@ -400,6 +425,7 @@ def new_reference(prefix: str) -> str:
 
 __all__ = [
     "AppSetting",
+    "AartiDayConfig",
     "AartiRegistration",
     "AartiTime",
     "AttendanceStatus",
