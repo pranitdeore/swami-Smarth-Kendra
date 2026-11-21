@@ -28,6 +28,7 @@ export function AartiAdminPage() {
 
   const [events, setEvents] = useState<EventDetail[]>([]);
   const [eventId, setEventId] = useState<number | null>(null);
+  const [eventDetail, setEventDetail] = useState<EventDetail | null>(null);
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [month, setMonth] = useState(() => new Date().getMonth() + 1);
   const [calendar, setCalendar] = useState<AartiCalendar | null>(null);
@@ -74,8 +75,23 @@ export function AartiAdminPage() {
 
   useEffect(() => {
     if (!event) return;
-    setSelectedDate((current) => current || event.start_date);
-  }, [event]);
+    if (selectedDate) return;
+    setSelectedDate(event.start_date);
+    const start = new Date(`${event.start_date}T00:00:00Z`);
+    setYear(start.getUTCFullYear());
+    setMonth(start.getUTCMonth() + 1);
+  }, [event, selectedDate]);
+
+  useEffect(() => {
+    if (!eventId) return;
+    let alive = true;
+    api<EventDetail>(`/api/v1/management/events/${eventId}`)
+      .then((data) => alive && setEventDetail(data))
+      .catch(() => alive && setEventDetail(null));
+    return () => {
+      alive = false;
+    };
+  }, [eventId, revision]);
 
   useEffect(() => {
     if (!eventId) return;
@@ -243,8 +259,8 @@ export function AartiAdminPage() {
         method: "PATCH",
         body: { capacity: value },
       });
-      const fresh = await api<EventDetail[]>("/api/v1/management/events");
-      setEvents(fresh);
+      const fresh = await api<EventDetail>(`/api/v1/management/events/${eventId}`);
+      setEventDetail(fresh);
     } catch (err) {
       setError(err instanceof ApiError ? err.detail : "generic");
     } finally {
@@ -329,7 +345,7 @@ export function AartiAdminPage() {
         </div>
       </div>
 
-      <div className="mgmt-grid no-print" style={{ gridTemplateColumns: "minmax(0, 1.1fr) minmax(0, 1fr)" }}>
+      <div className="mgmt-aarti-split no-print">
         <Calendar
           year={year}
           month={month}
@@ -401,10 +417,10 @@ export function AartiAdminPage() {
         </Card>
       </div>
 
-      {isAdmin && event ? (
+      {isAdmin && eventDetail ? (
         <Card title={t("aarti.configTitle")} className="no-print">
           <div className="aarti-config-grid">
-            {event.aarti_times.map((aarti) => (
+            {(eventDetail.aarti_times ?? []).map((aarti) => (
               <div key={aarti.id} className="aarti-config-row">
                 <span className="aarti-config-row__time">{digits(time(aarti.aarti_time))}</span>
                 <span className="small muted" style={{ flex: 1, minWidth: 120 }}>
@@ -621,7 +637,7 @@ export function AartiAdminPage() {
           </Field>
           <Field label={t("aarti.selectTime")} htmlFor="edit-aarti-time">
             <Select id="edit-aarti-time" value={editTimeId ?? ""} onChange={(changeEvent) => setEditTimeId(Number(changeEvent.target.value))}>
-              {(editSlots.length ? editSlots : event?.aarti_times ?? []).map((slot) => (
+              {(editSlots.length ? editSlots : eventDetail?.aarti_times ?? []).map((slot) => (
                 <option key={"aarti_time_id" in slot ? slot.aarti_time_id : slot.id} value={"aarti_time_id" in slot ? slot.aarti_time_id : slot.id}>
                   {time(slot.aarti_time)} · {slot.label_mr}
                 </option>

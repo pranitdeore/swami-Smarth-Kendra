@@ -160,6 +160,7 @@ const mr = {
   "aarti.from": "पासून",
   "aarti.to": "पर्यंत",
   "aarti.addBooking": "मानकरी नोंदवा",
+  "share.whatsapp": "WhatsApp वर शेअर करा",
 
   "form.fullNameMr": "पूर्ण नाव (मराठी)",
   "form.fullNameEn": "Full name (English)",
@@ -570,6 +571,7 @@ const en: Record<TranslationKey, string> = {
   "aarti.from": "From",
   "aarti.to": "To",
   "aarti.addBooking": "Add honor booking",
+  "share.whatsapp": "Share on WhatsApp",
 
   "form.fullNameMr": "Full name (Marathi)",
   "form.fullNameEn": "Full name (English)",

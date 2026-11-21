@@ -4,6 +4,7 @@ import type { PublicInfo } from "@shared/types";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import { Alert, LoadingBlock } from "../components/ui";
+import { shareOnWhatsApp } from "../lib/share";
 
 const SERVICES = [
   { to: "/pahare", icon: "🕉️", titleKey: "nav.pahare" as const, textKey: "home.pahareDesc" as const },
@@ -54,6 +55,9 @@ export function HomePage() {
             <Link to="/events" className="btn btn-secondary btn-lg">
               {t("nav.events")}
             </Link>
+            <button type="button" className="btn btn-ghost btn-lg" onClick={shareOnWhatsApp}>
+              <span aria-hidden="true">📲</span> {t("share.whatsapp")}
+            </button>
           </div>
         </div>
       </section>

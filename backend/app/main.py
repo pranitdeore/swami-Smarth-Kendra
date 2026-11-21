@@ -153,6 +153,12 @@ def health():
     }
 
 
+@app.get("/health", tags=["system"], include_in_schema=False)
+def health_alias():
+    """Deployment health probe (Render checks a host-level path)."""
+    return health()
+
+
 @app.get("/", include_in_schema=False)
 def root():
     return {

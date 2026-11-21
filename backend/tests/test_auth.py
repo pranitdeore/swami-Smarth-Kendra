@@ -12,6 +12,8 @@ def test_health(client: TestClient):
 
 
 def test_protected_endpoint_requires_login(client: TestClient):
+    # Earlier tests sign in with the shared session client, so drop its cookie first.
+    client.cookies.clear()
     assert client.get("/api/v1/management/dashboard").status_code == 401
     assert client.get("/api/v1/management/devotees").status_code == 401
     assert client.get("/api/v1/reports/devotees").status_code == 401
