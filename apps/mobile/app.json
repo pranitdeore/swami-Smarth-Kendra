@@ -22,7 +22,6 @@
       },
       "edgeToEdgeEnabled": true,
       "permissions": [
-        "INTERNET",
         "INTERNET"
       ]
     },
