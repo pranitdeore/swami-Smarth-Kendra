@@ -51,16 +51,21 @@
   .mgmt-main { padding: var(--space-4); }
 }
 
-/* Collapse the 7-item header menu cleanly before it wraps on tablets & phones. */
+/* Collapse the 7-item header menu cleanly in-flow so it never overlaps content. */
 @media (max-width: 1040px) {
   .site-header__inner {
-    min-height: 60px;
-    flex-wrap: nowrap;
-    position: relative;
+    min-height: 58px;
+    flex-wrap: wrap;
+    row-gap: 0.4rem;
   }
   .site-header .brand {
-    flex: 1 1 auto;
+    order: 1;
+    flex: 1 1 0;
     min-width: 0;
+  }
+  .site-header__tools {
+    order: 2;
+    flex: 0 0 auto;
   }
   .site-header .brand__text { min-width: 0; }
   .site-header .brand__logo {
@@ -68,8 +73,11 @@
     width: auto;
   }
   .site-header .brand__title {
-    font-size: 0.92rem;
+    font-size: 0.9rem;
     line-height: 1.2;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .mobile-toggle {
     display: inline-flex;
@@ -85,23 +93,22 @@
   }
   .site-nav {
     display: none;
-    position: absolute;
-    top: calc(100% + 0.45rem);
-    left: 0;
-    right: 0;
-    z-index: 70;
+    position: static;
+    order: 3;
     width: 100%;
+    max-height: 70dvh;
+    overflow-y: auto;
     flex-direction: column;
     align-items: stretch;
     gap: 0.35rem;
     padding: var(--space-3);
-    margin: 0;
+    margin: 0.25rem 0 0.35rem;
     border-radius: var(--radius-lg);
     border: 1px solid rgba(201, 162, 74, 0.36);
-    background: rgba(253, 248, 239, 0.95);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
-    box-shadow: var(--shadow-lg);
+    background: rgba(255, 253, 248, 0.88);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--shadow-sm);
   }
   .site-nav.is-open {
     display: grid;
@@ -109,9 +116,9 @@
   }
   .site-nav__link {
     width: 100%;
-    min-height: 44px;
+    min-height: 42px;
     justify-content: flex-start;
-    padding: 0.55rem 0.85rem;
+    padding: 0.45rem 0.75rem;
   }
   .site-nav__link--muted {
     grid-column: 1 / -1;
@@ -119,14 +126,14 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 359px) {
   .site-nav.is-open {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 760px) {
-  .public-shell { padding-bottom: calc(70px + env(safe-area-inset-bottom)); }
+  .public-shell { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
   .site-header .brand__title { font-size: 0.85rem; }
   .site-header .brand__subtitle { font-size: 0.7rem; }
 
@@ -173,6 +180,7 @@
     gap: var(--space-3);
     padding: var(--space-4);
     margin-bottom: var(--space-4);
+    overflow: hidden;
   }
   .home-hero__logo-img { height: 126px; max-width: 58vw; }
   .home-hero__title { margin-top: var(--space-2); }
@@ -190,10 +198,15 @@
   .swami-darshan {
     padding: var(--space-4);
     margin-bottom: var(--space-4);
+    overflow: hidden;
   }
   .swami-darshan__head {
     gap: var(--space-3);
     margin-bottom: var(--space-3);
+  }
+  #swami-naam-title {
+    font-size: clamp(1.1rem, 4.6vw, 1.45rem);
+    line-height: 1.35;
   }
   .swami-darshan__quote { width: 100%; }
   .swami-names {
@@ -222,21 +235,13 @@
   .quick-steps { width: 100%; }
   .service-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: var(--space-3);
   }
   .service-tile {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: var(--space-2);
-    min-height: 112px;
+    min-height: 82px;
     padding: var(--space-3);
+    gap: var(--space-3);
   }
-  .service-tile__arrow {
-    position: absolute;
-    top: var(--space-3);
-    right: var(--space-3);
-  }
-  .service-tile { position: relative; }
   .service-tile__text { -webkit-line-clamp: 2; }
 
   .home-preview__stage {
@@ -323,11 +328,14 @@
   .table--cards td:empty { display: none; }
 }
 
+@media (max-width: 560px) {
+  .service-tiles { grid-template-columns: 1fr; }
+}
+
 @media (max-width: 380px) {
   .container { padding: 0 var(--space-3); }
   .site-header .brand__subtitle { display: none; }
   .swami-names { grid-template-columns: 1fr; }
-  .service-tiles { grid-template-columns: 1fr; }
 }
 
 /* Compact language toggle on phones so the brand keeps its full name. */
