@@ -19,6 +19,7 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
+      "@/*": ["./src/*"],
       "@shared/*": ["../../packages/shared/src/*"],
       "@design/*": ["../../packages/design-system/src/*"]
     }

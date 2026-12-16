@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { ParayanConfirmation, ParayanType } from "@shared/types";
 import { ApiError, api } from "../api";
 import { useI18n } from "../i18n";
-import { Alert, Button, EmptyState, LoadingBlock, Stepper } from "../components/ui";
+import { Alert, Button, EmptyState, LinkButton, LoadingBlock, ReferenceBox, Stepper } from "../components/ui";
 import { PersonFields } from "../components/PersonFields";
 import { usePublicInfo } from "../lib/hooks";
 import { emptyPerson, personPayload, validatePerson, type PersonValues } from "../lib/validation";
@@ -172,7 +171,10 @@ export function ParayanPage() {
             <div className="confirm-card__tick">✓</div>
             <h2>{t("form.confirmTitle")}</h2>
             <p className="muted">{lang === "mr" ? confirmation.message_mr : confirmation.message_en}</p>
-            <div className="reference-box">{confirmation.reference}</div>
+            <ReferenceBox
+              reference={confirmation.reference}
+              mobile={confirmation.registration.devotee?.mobile ?? persons.mobile}
+            />
             <div className="detail-list">
               <div className="detail-list__row">
                 <span>{t("common.event")}</span>
@@ -206,9 +208,9 @@ export function ParayanPage() {
               >
                 {t("form.another")}
               </Button>
-              <Link to="/" className="btn btn-primary">
+              <LinkButton to="/">
                 {t("form.goHome")}
-              </Link>
+              </LinkButton>
             </div>
           </div>
         ) : null}

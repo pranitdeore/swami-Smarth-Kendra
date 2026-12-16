@@ -1,0 +1,10 @@
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@theme {
+  --color-background: #ffffff;
+  --color-foreground: #2c2118;
+  --color-primary: #d97a1f;
+  --color-primary-foreground: #ffffff;
+  --color-border: #d5bf9d;
+}

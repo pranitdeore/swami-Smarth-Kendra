@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { AartiCalendar, AartiConfirmation, AartiDay } from "@shared/types";
 import { ApiError, api, publicWsUrl } from "../api";
 import { useI18n } from "../i18n";
-import { Alert, Button, LoadingBlock, Select, StatusBadge, Stepper } from "../components/ui";
+import { Alert, Button, LinkButton, LoadingBlock, ReferenceBox, Select, StatusBadge, Stepper } from "../components/ui";
 import { AartiCalendar as Calendar } from "../components/AartiCalendar";
 import { PersonFields } from "../components/PersonFields";
 import { usePublicInfo } from "../lib/hooks";
@@ -437,7 +436,10 @@ export function AartiPage() {
             <div className="confirm-card__tick">✓</div>
             <h2>{t("form.confirmTitle")}</h2>
             <p className="muted">{lang === "mr" ? confirmation.message_mr : confirmation.message_en}</p>
-            <div className="reference-box">{confirmation.reference}</div>
+            <ReferenceBox
+              reference={confirmation.reference}
+              mobile={confirmation.registration.devotee?.mobile ?? persons.mobile}
+            />
             <div className="detail-list">
               <div className="detail-list__row">
                 <span>{t("common.date")}</span>
@@ -465,9 +467,9 @@ export function AartiPage() {
               <Button variant="secondary" onClick={resetBooking}>
                 {t("form.another")}
               </Button>
-              <Link to="/" className="btn btn-primary">
+              <LinkButton to="/">
                 {t("form.goHome")}
-              </Link>
+              </LinkButton>
             </div>
           </section>
         ) : null}

@@ -5,7 +5,7 @@ import { ApiError, api } from "../../api";
 import { useAuth } from "../../auth";
 import { useI18n } from "../../i18n";
 import { useRealtime } from "../../realtime";
-import { Alert, Card, LoadingBlock } from "../../components/ui";
+import { Alert, Card, LinkButton, LoadingBlock } from "../../components/ui";
 
 export function DashboardPage() {
   const { t, lang, date, digits, errorText } = useI18n();
@@ -98,20 +98,20 @@ export function DashboardPage() {
 
       <Card title={t("dashboard.quickActions")}>
         <div className="quick-actions">
-          <Link to="/management/devotees" className="btn btn-secondary btn-sm">
+          <LinkButton to="/management/devotees" variant="secondary" size="sm">
             👥 {t("devotees.add")}
-          </Link>
+          </LinkButton>
           {isAdmin ? (
-            <Link to="/management/events" className="btn btn-secondary btn-sm">
+            <LinkButton to="/management/events" variant="secondary" size="sm">
               🗓️ {t("eventsMgmt.create")}
-            </Link>
+            </LinkButton>
           ) : null}
-          <Link to="/management/pahare" className="btn btn-secondary btn-sm">
+          <LinkButton to="/management/pahare" variant="secondary" size="sm">
             🕉️ {t("pahareMgmt.addBooking")}
-          </Link>
-          <Link to="/management/reports" className="btn btn-secondary btn-sm">
+          </LinkButton>
+          <LinkButton to="/management/reports" variant="secondary" size="sm">
             📄 {t("reports.title")}
-          </Link>
+          </LinkButton>
         </div>
       </Card>
     </div>

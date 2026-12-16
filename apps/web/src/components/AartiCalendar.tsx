@@ -1,4 +1,5 @@
 import { useI18n } from "../i18n";
+import { Button } from "./ui";
 import type { AartiCalendarDay } from "@shared/types";
 
 const MR_WEEKDAYS = ["रवि", "सोम", "मंगळ", "बुध", "गुरु", "शुक्र", "शनि"];
@@ -66,9 +67,9 @@ export function AartiCalendar({
         <button type="button" className="cal-nav" onClick={() => shift(1)} aria-label={t("aarti.nextMonth")}>
           ›
         </button>
-        <button type="button" className="btn btn-secondary btn-sm cal-today" onClick={goToday}>
+        <Button type="button" variant="secondary" size="sm" className="cal-today" onClick={goToday}>
           {t("aarti.today")}
-        </button>
+        </Button>
       </div>
 
       <div className="cal-weekdays" aria-hidden="true">

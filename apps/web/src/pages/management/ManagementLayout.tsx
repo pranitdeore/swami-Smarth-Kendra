@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation } from "react-router-dom";
 import { useAuth } from "../../auth";
 import { useI18n } from "../../i18n";
-import { LanguageSwitch, LoadingBlock } from "../../components/ui";
+import { Button, LanguageSwitch, LinkButton, LoadingBlock } from "../../components/ui";
 import { RealtimeProvider, useRealtime } from "../../realtime";
 
 // Exactly three user types exist: admin, management staff and public devotees.
@@ -91,12 +91,12 @@ function Shell() {
 
         <div className="mgmt-sidebar__foot">
           <LanguageSwitch />
-          <Link to="/" className="btn btn-secondary btn-sm">
-            ↗ {t("management.backToSite")}
-          </Link>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={() => void logout()}>
+          <LinkButton to="/" variant="secondary" size="sm">
+            {t("management.backToSite")}
+          </LinkButton>
+          <Button type="button" variant="ghost" size="sm" onClick={() => void logout()}>
             {t("nav.logout")}
-          </button>
+          </Button>
         </div>
       </aside>
 
@@ -131,14 +131,16 @@ function Shell() {
             <span className="badge badge--neutral topbar-role">
               {isAdmin ? t("management.admin") : t("management.manager")}
             </span>
-            <button
+            <Button
               type="button"
-              className="btn btn-secondary btn-sm topbar-logout"
+              variant="secondary"
+              size="sm"
+              className="topbar-logout"
               onClick={() => void logout()}
               title={location.pathname}
             >
               {t("nav.logout")}
-            </button>
+            </Button>
           </div>
         </div>
         <Outlet />

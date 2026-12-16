@@ -1,6 +1,5 @@
-import { Link } from "react-router-dom";
 import { useI18n } from "../i18n";
-import { EmptyState, LoadingBlock } from "../components/ui";
+import { EmptyState, LinkButton, LoadingBlock } from "../components/ui";
 import { usePublicInfo } from "../lib/hooks";
 
 export function EventsPage() {
@@ -43,19 +42,19 @@ export function EventsPage() {
             </div>
             <div className="row mt-4">
               {event.pahare_enabled ? (
-                <Link to="/pahare" className="btn btn-primary btn-sm">
+                <LinkButton to="/pahare" size="sm">
                   {t("pahare.seva")}
-                </Link>
+                </LinkButton>
               ) : null}
               {event.parayan_enabled ? (
-                <Link to="/parayan" className="btn btn-secondary btn-sm">
+                <LinkButton to="/parayan" variant="secondary" size="sm">
                   {t("parayan.title")}
-                </Link>
+                </LinkButton>
               ) : null}
               {event.aarti_enabled ? (
-                <Link to="/aarti" className="btn btn-secondary btn-sm">
+                <LinkButton to="/aarti" variant="secondary" size="sm">
                   {t("aarti.title")}
-                </Link>
+                </LinkButton>
               ) : null}
             </div>
           </article>

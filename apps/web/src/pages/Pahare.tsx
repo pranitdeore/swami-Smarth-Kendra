@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import type { BookingConfirmation, PahareSlot } from "@shared/types";
 import { ApiError, api } from "../api";
 import { useI18n } from "../i18n";
-import { Alert, Button, EmptyState, LoadingBlock, Select, Stepper } from "../components/ui";
+import { Alert, Button, EmptyState, LinkButton, LoadingBlock, ReferenceBox, Select, Stepper } from "../components/ui";
 import { PersonFields } from "../components/PersonFields";
 import { usePublicInfo, useSlots } from "../lib/hooks";
 import { emptyPerson, personPayload, validatePerson, type PersonValues } from "../lib/validation";
@@ -140,9 +139,9 @@ export function PaharePage() {
           icon="🌼"
           title={t("home.noEvents")}
           action={
-            <Link to="/" className="btn btn-secondary mt-4">
+            <LinkButton to="/" variant="secondary" className="mt-4">
               {t("form.goHome")}
-            </Link>
+            </LinkButton>
           }
         />
       </div>
@@ -422,7 +421,10 @@ export function PaharePage() {
             <div className="confirm-card__tick">✓</div>
             <h2 style={{ marginBottom: "0.3rem" }}>{t("form.confirmTitle")}</h2>
             <p className="muted">{lang === "mr" ? confirmation.message_mr : confirmation.message_en}</p>
-            <div className="reference-box">{confirmation.reference}</div>
+            <ReferenceBox
+              reference={confirmation.reference}
+              mobile={confirmation.booking.devotee?.mobile ?? person.mobile}
+            />
             <div className="detail-list">
               <div className="detail-list__row">
                 <span>{t("common.event")}</span>
@@ -453,9 +455,9 @@ export function PaharePage() {
               <Button variant="secondary" onClick={restart}>
                 {t("form.another")}
               </Button>
-              <Link to="/" className="btn btn-primary">
+              <LinkButton to="/">
                 {t("form.goHome")}
-              </Link>
+              </LinkButton>
             </div>
           </div>
         ) : null}

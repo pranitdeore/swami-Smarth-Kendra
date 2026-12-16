@@ -1,6 +1,35 @@
 import { useEffect, useId, useState } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
+import { Link, type LinkProps } from "react-router-dom";
+import { ArrowRight, Check, Copy } from "lucide-react";
 import { useI18n } from "../i18n";
+
+type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
+type ButtonSize = "sm" | "lg";
+
+function btnClasses(variant: ButtonVariant, size?: ButtonSize, block?: boolean, className = "") {
+  return [
+    "btn",
+    `btn-${variant}`,
+    size ? `btn-${size}` : "",
+    block ? "btn-block" : "",
+    className,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+function BtnFlowContent({ children }: { children: ReactNode }) {
+  return (
+    <>
+      <span className="btn-flow__idle">{children}</span>
+      <span className="btn-flow__hover" aria-hidden="true">
+        <span>{children}</span>
+        <ArrowRight className="btn-flow__arrow" size={16} />
+      </span>
+    </>
+  );
+}
 
 export function Button({
   variant = "primary",
@@ -10,23 +39,33 @@ export function Button({
   children,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "secondary" | "ghost" | "danger";
-  size?: "sm" | "lg";
+  variant?: ButtonVariant;
+  size?: ButtonSize;
   block?: boolean;
 }) {
-  const classes = [
-    "btn",
-    `btn-${variant}`,
-    size ? `btn-${size}` : "",
-    block ? "btn-block" : "",
-    className,
-  ]
-    .filter(Boolean)
-    .join(" ");
   return (
-    <button className={classes} {...props}>
-      {children}
+    <button className={btnClasses(variant, size, block, className)} {...props}>
+      <BtnFlowContent>{children}</BtnFlowContent>
     </button>
+  );
+}
+
+export function LinkButton({
+  variant = "primary",
+  size,
+  block,
+  className = "",
+  children,
+  ...props
+}: LinkProps & {
+  variant?: ButtonVariant;
+  size?: ButtonSize;
+  block?: boolean;
+}) {
+  return (
+    <Link className={btnClasses(variant, size, block, className)} {...props}>
+      <BtnFlowContent>{children}</BtnFlowContent>
+    </Link>
   );
 }
 
@@ -179,9 +218,9 @@ export function Alert({
     <div className={`alert alert--${kind}`} role={kind === "error" ? "alert" : "status"}>
       <span>{children}</span>
       {onRetry ? (
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onRetry}>
+        <Button type="button" variant="ghost" size="sm" onClick={onRetry}>
           {t("common.retry")}
-        </button>
+        </Button>
       ) : null}
     </div>
   );
@@ -310,6 +349,56 @@ export function LanguageSwitch() {
       >
         {lang === "mr" ? "EN" : "मराठी"}
       </button>
+    </div>
+  );
+}
+
+const LAST_LOOKUP_KEY = "ssm_last_lookup";
+
+export function readLastLookup(): { reference: string; mobile: string } | null {
+  try {
+    const raw = localStorage.getItem(LAST_LOOKUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { reference?: unknown; mobile?: unknown };
+    if (typeof parsed.reference === "string" && typeof parsed.mobile === "string") {
+      return { reference: parsed.reference, mobile: parsed.mobile };
+    }
+  } catch {
+    // Ignore storage errors in private browsing.
+  }
+  return null;
+}
+
+export function ReferenceBox({ reference, mobile }: { reference: string; mobile?: string }) {
+  const { t } = useI18n();
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!reference || !mobile) return;
+    try {
+      localStorage.setItem(LAST_LOOKUP_KEY, JSON.stringify({ reference, mobile }));
+    } catch {
+      // Ignore storage errors in private browsing.
+    }
+  }, [reference, mobile]);
+
+  const copyRef = async () => {
+    try {
+      await navigator.clipboard.writeText(reference);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      // Clipboard API unavailable; user can still select text manually.
+    }
+  };
+
+  return (
+    <div className="reference-wrap">
+      <div className="reference-box">{reference}</div>
+      <Button type="button" variant="secondary" size="sm" onClick={() => void copyRef()}>
+        {copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />}
+        {copied ? t("form.copiedRef") : t("form.copyRef")}
+      </Button>
     </div>
   );
 }

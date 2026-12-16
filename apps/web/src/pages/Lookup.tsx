@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { LookupResponse } from "@shared/types";
 import { API_BASE, ApiError, api } from "../api";
 import { useI18n } from "../i18n";
-import { Alert, Button, Field, StatusBadge, TextInput } from "../components/ui";
+import { Alert, Button, Field, StatusBadge, TextInput, readLastLookup } from "../components/ui";
 
 type LookupResult = Partial<LookupResponse>;
 
@@ -13,12 +13,17 @@ export function LookupPage() {
   const [result, setResult] = useState<LookupResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const lastLookup = readLastLookup();
 
   const submit = async (event: React.FormEvent) => {
     event.preventDefault();
     setError(null);
     setResult(null);
-    if (reference.trim().length < 4 || mobile.replace(/\D/g, "").length < 10) {
+    if (reference.trim().length < 4) {
+      setError("lookup.referenceInvalid");
+      return;
+    }
+    if (mobile.replace(/\D/g, "").length < 10) {
       setError("validation.mobileInvalid");
       return;
     }
@@ -62,10 +67,26 @@ export function LookupPage() {
             autoComplete="tel"
           />
         </Field>
-        {error ? <Alert kind="error">{errorText(error)}</Alert> : null}
-        <Button type="submit" disabled={loading}>
-          {loading ? t("common.loading") : t("lookup.submit")}
-        </Button>
+        {error ? <Alert kind="error">{error === "lookup.referenceInvalid" || error === "validation.mobileInvalid" ? t(error) : errorText(error)}</Alert> : null}
+        <div className="row">
+          <Button type="submit" disabled={loading}>
+            {loading ? t("common.loading") : t("lookup.submit")}
+          </Button>
+          {lastLookup ? (
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setReference(lastLookup.reference);
+                setMobile(lastLookup.mobile);
+                setError(null);
+              }}
+            >
+              {t("lookup.fillLast")} ({lastLookup.reference})
+            </Button>
+          ) : null}
+        </div>
       </form>
 
       {result ? (

@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ApiError } from "../../api";
 import { useAuth } from "../../auth";
 import { useI18n } from "../../i18n";
-import { Alert, Button, Field, TextInput } from "../../components/ui";
+import { Alert, Button, Field, LinkButton, TextInput } from "../../components/ui";
 
 export function ManagementLoginPage() {
   const { t, errorText } = useI18n();
@@ -78,15 +78,16 @@ export function ManagementLoginPage() {
               autoComplete="current-password"
               required
             />
-            <button
+            <Button
               type="button"
-              className="btn btn-ghost btn-sm"
+              variant="ghost"
+              size="sm"
               onClick={() => setShowPassword((value) => !value)}
               aria-pressed={showPassword}
               style={{ marginTop: "0.4rem" }}
             >
               {showPassword ? t("management.hidePassword") : t("management.showPassword")}
-            </button>
+            </Button>
           </Field>
           {error ? <Alert kind="error">{errorText(error)}</Alert> : null}
           <Button type="submit" disabled={submitting} block>
@@ -95,9 +96,9 @@ export function ManagementLoginPage() {
           <p className="tiny muted center mb-0">{t("management.sessionNote")}</p>
         </form>
 
-        <Link to="/" className="btn btn-ghost">
-          ← {t("management.backToSite")}
-        </Link>
+        <LinkButton to="/" variant="ghost">
+          {t("management.backToSite")}
+        </LinkButton>
       </div>
     </div>
   );
