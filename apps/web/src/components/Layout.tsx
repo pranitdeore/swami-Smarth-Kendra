@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { BookOpen, Calendar, Clock, Flame, Home, Lock, Search } from "lucide-react";
+import { BookOpen, Calendar, Clock, Flame, Home, Lock, Menu, Search, X } from "lucide-react";
 import { RandomLetterSwap } from "@/components/ui/random-letter-swap";
 import { useI18n } from "../i18n";
 import { LanguageSwitch } from "./ui";
@@ -122,7 +122,7 @@ export function PublicLayout() {
               aria-label={t("nav.menu")}
               onClick={() => setOpen((value) => !value)}
             >
-              {open ? "✕" : "☰"}
+              {open ? <X size={18} aria-hidden="true" /> : <Menu size={18} aria-hidden="true" />}
             </button>
           </div>
         </div>
